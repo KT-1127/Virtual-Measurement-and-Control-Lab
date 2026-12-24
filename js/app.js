@@ -215,30 +215,50 @@
     }}).then(r => { if(r === 'demo') playDemo(); else if(r === 'answer') showAnswer(st); });
   }
 
-  function showStageList(){
-    const cleared = LS.get('vp-cleared', {});
-    const LEVEL = ['', 'はじめの一歩', 'なれてきたら', '考えて作ろう', 'くふうが必要', '名人に ちょうせん'];
-    // 章ごと／難しさごと に まとめて見せる（えらんだ見方は おぼえておく）
+  // ---------- ステージ一覧（最初の画面）：写真つきのカードで「どんな場面か」を見せる ----------
+  // 写真は assets/stages/番号.jpg（お手本の一場面）。章の色・絵文字・よびかけは ここで決める
+  const CH_LOOK = { 1:['🚗', '#2F6FB0', 'ロボットカーで 出発だ！'], 2:['🔁', '#0FA59B', '同じ動きは まとめて らくらく！'], 3:['🏠', '#E08A00', 'おうちが かしこく 大へんしん！'],
+    4:['📏', '#E8604C', 'ぶつかる前に ピタッ！'], 5:['〰️', '#7B5CC4', '黒い線を おいかけろ！'], 6:['🌱', '#10915F', 'トマトを 元気に そだてよう！'], 7:['🛁', '#D4608B', '「あったらいいな」を 作ろう！'],
+    8:['🚨', '#D9442F', 'みんなを 守る ヒーローに なろう！'], 9:['🚃', '#3E7CB1', 'まちの しくみを 動かそう！'], 10:['🤖', '#7A5CC9', 'はたらく ロボットに なりきろう！'] };
+  const STAR_LOOK = { 1:['🐣', '#10915F', 'はじめの一歩！'], 2:['🚲', '#0F8FB5', 'なれてきたら ここ！'], 3:['🧠', '#E08A00', 'じっくり 考えて 作ろう！'], 4:['🔥', '#E8604C', 'くふうが ものを いう！'], 5:['👑', '#7B5CC4', '名人に ちょうせん！'] };
+  function showStageList(first){
+    first = first === true;
+    const cleared = LS.get('vp-cleared', {}), total = STAGES.filter(s => cleared[s.id]).length;
+    const next = STAGES.findIndex(s => !cleared[s.id]), played = LS.get('vp-last', null) !== null;
+    const hello = total === STAGES.length ? 'ぜんぶ クリア！ きみは 計測と制御の 名人だ！' : total ? `${total}こ クリア！ つぎは どれに ちょうせんする？` : 'ようこそ！ どの せかいで あそぶ？ はじめてなら 1-1 からが おすすめだよ！';
     const groups = mode => mode === 'star'
-      ? [1, 2, 3, 4, 5].map(n => ({ head:`<span class="stars">${starText(n)}</span>`, note:LEVEL[n], has:s => s.stars === n }))
-      : CHAPTERS.map(ch => ({ head:`${ch.n}章　${ch.title}`, note:ch.note, has:s => s.ch === ch.n }));
+      ? [1, 2, 3, 4, 5].map(n => ({ look:STAR_LOOK[n], head:`<span class="stars">${starText(n)}</span>`, note:'', has:s => s.stars === n }))
+      : CHAPTERS.map(ch => ({ look:CH_LOOK[ch.n] || ['⭐', '#2F6FB0', ''], head:`${ch.n}章　${ch.title}`, note:ch.note, has:s => s.ch === ch.n }));
+    const card = ([s, i]) => `<button class="stage-card ${i === cur && played ? 'cur' : ''} ${cleared[s.id] ? 'ok' : ''}" data-i="${i}">`
+      + `<span class="pic"><img src="assets/stages/${s.id}.jpg" alt="" loading="lazy" width="560" height="350">`
+      + (cleared[s.id] ? '<span class="done">クリア</span>' : i === next ? `<span class="nextup">${total ? 'つぎは これ！' : 'ここから スタート！'}</span>` : '') + '</span>'
+      + `<span class="txt"><span class="ttl"><span class="sid">${s.id}</span>${s.title}</span><span class="stars" aria-label="難しさ ${s.stars}">${starText(s.stars)}<i>${'★'.repeat(5 - s.stars)}</i></span></span></button>`;
     const list = mode => groups(mode).map(gr => {
-      const ss = STAGES.map((s, i) => [s, i]).filter(([s]) => gr.has(s)), n = ss.filter(([s]) => cleared[s.id]).length;
-      return `<div class="chapter"><h4>${gr.head}<small>${gr.note}</small><span class="count${n === ss.length ? ' all' : ''}">${n === ss.length ? '🎉 ' : ''}${n} / ${ss.length}</span></h4><div class="stage-grid">`
-        + ss.map(([s, i]) => `<button class="stage-card ${i === cur ? 'cur' : ''} ${cleared[s.id] ? 'ok' : ''}" data-i="${i}">${cleared[s.id] ? '<span class="done">クリア</span>' : ''}`
-          + `<span class="sid">${s.id}</span><span class="ttl">${s.title}</span><span class="stars">${starText(s.stars)}</span></button>`).join('') + '</div></div>';
+      const ss = STAGES.map((s, i) => [s, i]).filter(([s]) => gr.has(s)), n = ss.filter(([s]) => cleared[s.id]).length, all = n === ss.length;
+      return `<div class="chapter" style="--c:${gr.look[1]}"><h4><span class="ico">${gr.look[0]}</span><span class="ch-t">${gr.head}${gr.note ? `<small>${gr.note}</small>` : ''}<em>${gr.look[2]}</em></span>`
+        + `<span class="count${all ? ' all' : ''}">${all ? '🎉 ' : ''}${n} / ${ss.length}</span></h4><div class="stage-grid">${ss.map(card).join('')}</div></div>`;
     }).join('');
-    const html = `<div class="list-head"><h3>ステージを えらぼう</h3><div class="seg"><button data-m="ch">📚 章ごと</button><button data-m="star">⭐ 難しさごと</button></div></div><div class="chapters"></div>`;
+    const html = `<div class="list-hero"><div class="avatar">${Chappy2D.svg('happy', 'wave')}</div><div class="hero-t"><h3>ステージを えらぼう</h3><p>${hello}</p>`
+      + `<div class="bar" role="img" aria-label="クリア ${total} / ${STAGES.length}"><i style="width:${total / STAGES.length * 100}%"></i></div></div>`
+      + (first && played ? `<button class="btn warm" data-go="${cur}">▶ つづきから<small>${STAGES[cur].id} ${STAGES[cur].title}</small></button>` : '') + '</div>'
+      + `<div class="list-head"><div class="jump"></div><div class="seg"><button data-m="ch">📚 章ごと</button><button data-m="star">⭐ 難しさごと</button></div>${first ? '' : '<button class="x" aria-label="とじる" title="とじる">✕</button>'}</div><div class="chapters"></div>`;
     return modal({ html, wide:true, buttons:[{ label:'とじる', value:'cancel' }], onOpen(box, close){
-      const show = mode => {
+      box.classList.add('stage-list');
+      const show = (mode, jump) => {
         LS.set('vp-list', mode);
         box.querySelectorAll('.seg button').forEach(b => { b.classList.toggle('on', b.dataset.m === mode); b.setAttribute('aria-pressed', b.dataset.m === mode); });
         box.querySelector('.chapters').innerHTML = list(mode);
+        // 絵文字のボタンで、その章まで とべる
+        box.querySelector('.jump').innerHTML = groups(mode).map((gr, i) => `<button data-j="${i}" style="--c:${gr.look[1]}" title="${mode === 'star' ? '★' + (i + 1) : CHAPTERS[i].n + '章 ' + CHAPTERS[i].title}">${gr.look[0]}<b>${i + 1}</b></button>`).join('');
+        box.querySelectorAll('.jump button').forEach(b => { b.onclick = () => box.querySelectorAll('.chapter')[+b.dataset.j].scrollIntoView({ block:'start', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
         box.querySelectorAll('.stage-card').forEach(b => { b.onclick = () => close(+b.dataset.i); });
-        const c = box.querySelector('.stage-card.cur'); if(c) c.scrollIntoView({ block:'center' });   // いまの ステージが 見えるところまで
+        const c = box.querySelector('.stage-card.cur'); if(c && jump) c.scrollIntoView({ block:'center' });   // 作業の とちゅうで開いたときは、いまの ステージが 見えるところまで
       };
-      box.querySelectorAll('.seg button').forEach(b => { b.onclick = () => show(b.dataset.m); });
-      show(LS.get('vp-list', 'ch') === 'star' ? 'star' : 'ch');
+      box.querySelectorAll('.seg button').forEach(b => { b.onclick = () => show(b.dataset.m, !first); });
+      const x = box.querySelector('.x'); if(x) x.onclick = () => close('cancel');
+      const go = box.querySelector('[data-go]'); if(go) go.onclick = () => close(+go.dataset.go);
+      show(LS.get('vp-list', 'ch') === 'star' ? 'star' : 'ch', !first);
+      if(first) box.scrollTop = 0;
     }}).then(r => { if(typeof r === 'number') openStage(r, true); });
   }
 
@@ -475,7 +495,7 @@
   $('runBtn').onclick = run;
   $('stopBtn').onclick = stopRun;
   $('resetBtn').onclick = restartStage;
-  $('stageBtn').onclick = showStageList;
+  $('stageBtn').onclick = () => showStageList();
   $('demoBtn').onclick = playDemo;
   $('talkBtn').onclick = () => showTalk(STAGES[cur]);
   $('skipBtn').onclick = () => endDemo(true);
@@ -590,5 +610,5 @@
   updateHud();
   setTimeout(() => Blockly.svgResize(ws), 0);
   setTeacher(teacher);                                   // 同じタブで先生モードだったら、そのまま続ける
-  showTalk(STAGES[cur]);
+  showStageList(true);                                   // 「はじめる」で開いたら、まず ステージ一覧
 })();

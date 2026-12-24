@@ -242,25 +242,50 @@ input[type=range]{ width:100%; height:18px; accent-color:var(--teal); cursor:poi
 @keyframes popIn{ from{ transform:scale(.88); opacity:0; } }
 @keyframes sayPop{ from{ transform:scale(.96); opacity:.4; } }
 
-/* ステージ一覧 */
-.chapters{ display:flex; flex-direction:column; gap:14px; margin-top:12px; }
-.list-head{ position:sticky; top:-22px; z-index:2; background:#fff; margin:-22px -24px 0; padding:18px 24px 10px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
-.modal .list-head h3{ margin:0; }
-.seg{ margin-left:auto; display:flex; background:#EDF2F7; border-radius:12px; padding:4px; }
-.seg button{ border:none; background:transparent; border-radius:9px; padding:8px 14px; font-size:13.5px; font-weight:800; color:var(--sub); cursor:pointer; }
+/* ステージ一覧（最初の画面）：章ごとの色の帯＋写真つきのカード */
+.modal.stage-list{ width:min(1180px,100%); padding:0 0 16px; background:#EAF4FD; }
+.stage-list .actions{ margin:14px 22px 0; }
+.list-hero{ display:flex; align-items:center; gap:18px; padding:16px 26px 14px; color:#fff; background:radial-gradient(circle at 88% 0,rgba(255,210,63,.55),transparent 38%),linear-gradient(115deg,#1F5FA8,#19A7B5 70%,#35C3A0); }
+.list-hero .avatar{ width:96px; flex:none; margin-bottom:-6px; } .list-hero .avatar .cp{ display:block; width:100%; height:auto; overflow:visible; }
+.list-hero .hero-t{ flex:1; min-width:0; }
+.list-hero h3{ font-size:28px; margin:0; text-shadow:0 2px 6px rgba(10,40,80,.3); } .list-hero p{ margin:2px 0 8px; font-size:15px; font-weight:800; line-height:1.5; }
+.list-hero .bar{ height:12px; max-width:460px; border-radius:99px; background:rgba(255,255,255,.3); overflow:hidden; } .list-hero .bar i{ display:block; height:100%; border-radius:99px; background:#FFD23F; }
+.list-hero .btn{ flex:none; max-width:270px; } .list-hero .btn small{ display:block; font-size:12px; margin-top:2px; }
+.list-head{ position:sticky; top:0; z-index:3; background:rgba(255,255,255,.95); padding:8px 22px; display:flex; align-items:center; gap:10px; box-shadow:0 3px 10px rgba(30,42,56,.1); }
+.jump{ display:flex; gap:5px; overflow-x:auto; min-width:0; scrollbar-width:none; } .jump::-webkit-scrollbar{ display:none; }
+.list-head .x{ flex:none; width:40px; height:40px; border:none; border-radius:12px; background:#E3ECF5; color:var(--ink); font-size:17px; font-weight:800; cursor:pointer; }
+.jump button{ flex:none; border:2px solid var(--c); background:#fff; border-radius:12px; height:40px; padding:0 9px; font-size:17px; cursor:pointer; display:flex; align-items:center; gap:4px; }
+.jump button b{ font-size:13px; color:var(--c); } .jump button:hover{ background:#F2F8FF; }
+.seg{ margin-left:auto; flex:none; display:flex; background:#E3ECF5; border-radius:12px; padding:4px; }
+.seg button{ border:none; background:transparent; border-radius:9px; padding:8px 12px; font-size:13.5px; font-weight:800; color:var(--sub); cursor:pointer; white-space:nowrap; }
 .seg button.on{ background:#fff; color:var(--blue-deep); box-shadow:0 1px 5px rgba(30,42,56,.18); }
-.chapter h4 .stars{ color:var(--amber); }
-.chapter h4 .count{ margin-left:auto; font-size:12.5px; color:var(--sub); } .chapter h4 .count.all{ color:#0A8F86; }
-.chapter h4{ margin:0 0 8px; font-size:15px; display:flex; align-items:baseline; gap:8px; }
-.chapter h4 small{ font-size:12px; color:var(--sub); font-weight:800; }
-.stage-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px; }
-.stage-card{ text-align:left; border:2px solid var(--line); background:#fff; border-radius:14px; padding:10px 12px; cursor:pointer; position:relative; }
-.stage-card:hover{ border-color:var(--blue); }
-.stage-card.cur{ border-color:var(--teal); background:var(--teal-soft); }
-.stage-card .sid{ font-size:12px; font-weight:800; color:var(--blue); }
-.stage-card .ttl{ display:block; font-size:14.5px; font-weight:800; margin:2px 0; color:var(--ink); }
-.stage-card .stars{ color:var(--amber); font-size:13px; }
-.stage-card .done{ position:absolute; right:10px; top:8px; background:var(--teal); color:#fff; border-radius:999px; font-size:11px; font-weight:800; padding:2px 8px; }
+.chapters{ display:flex; flex-direction:column; gap:18px; padding:16px 22px 0; }
+.chapter{ background:#fff; border-radius:22px; padding:0 14px 16px; box-shadow:0 3px 14px rgba(30,60,100,.1); scroll-margin-top:66px; overflow:hidden; }
+.chapter h4{ margin:0 -14px 14px; padding:9px 16px; font-size:18px; display:flex; align-items:center; gap:12px; color:#fff; background:var(--c); }
+.chapter h4 .ico{ width:44px; height:44px; flex:none; display:grid; place-items:center; font-size:25px; background:#fff; border-radius:50%; }
+.chapter h4 .ch-t{ flex:1; min-width:0; line-height:1.35; } .chapter h4 small{ font-size:12px; font-weight:800; margin-left:10px; opacity:.92; }
+.chapter h4 em{ display:block; font-style:normal; font-size:13.5px; font-weight:800; }
+.chapter h4 .stars{ color:#FFE27A; }
+.chapter h4 .count{ flex:none; font-size:14px; background:rgba(0,0,0,.2); border-radius:99px; padding:4px 12px; } .chapter h4 .count.all{ background:#FFD23F; color:#4A3500; }
+.stage-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px; }
+.stage-card{ display:flex; flex-direction:column; text-align:left; border:3px solid #E1EAF3; background:#fff; border-radius:18px; padding:0; cursor:pointer; overflow:hidden; font-family:inherit; color:var(--ink); transition:transform .18s, box-shadow .18s, border-color .18s; }
+.stage-card .pic{ display:block; position:relative; overflow:hidden; background:#CFE4F7; aspect-ratio:16/10; width:100%; }
+.stage-card img{ display:block; width:100%; height:100%; object-fit:cover; transition:transform .35s; }
+.stage-card .txt{ display:block; padding:8px 11px 9px; }
+.stage-card .ttl{ display:block; font-size:15px; font-weight:800; line-height:1.4; }
+.stage-card .sid{ display:inline-block; font-size:12px; font-weight:800; color:#fff; background:var(--c); border-radius:7px; padding:0 7px; margin-right:7px; }
+.stage-card .stars{ display:block; color:var(--amber); font-size:14px; letter-spacing:1px; margin-top:2px; } .stage-card .stars i{ color:#DFE6EE; font-style:normal; }
+.stage-card:hover, .stage-card:focus-visible{ border-color:var(--c); transform:translateY(-4px); box-shadow:0 10px 22px rgba(30,60,100,.22); outline:none; }
+.stage-card:hover img{ transform:scale(1.07); }
+.stage-card.cur{ border-color:var(--teal); box-shadow:0 0 0 3px rgba(15,181,170,.25); }
+.stage-card .done{ position:absolute; right:8px; top:8px; background:#FFD23F; color:#4A3500; border:3px solid #fff; border-radius:999px; font-size:12.5px; font-weight:800; padding:2px 11px; transform:rotate(6deg); box-shadow:0 2px 8px rgba(0,0,0,.25); }
+.stage-card .nextup{ position:absolute; left:8px; top:8px; background:var(--coral); color:#fff; border:2px solid #fff; border-radius:999px; font-size:12.5px; font-weight:800; padding:3px 12px; box-shadow:0 2px 8px rgba(0,0,0,.25); animation:nextup 1.4s ease-in-out infinite; }
+@keyframes nextup{ 50%{ transform:translateY(-3px) scale(1.04); } }
+@media (prefers-reduced-motion: reduce){ .stage-card, .stage-card img{ transition:none; } .stage-card .nextup{ animation:none; } }
+@media (max-width:1000px){ .jump button{ padding:0 6px; font-size:15px; gap:2px; } .jump{ gap:4px; } .seg button{ padding:8px 8px; font-size:12.5px; } .list-head{ padding:8px 14px; } }
+@media (max-width:760px){ .list-head{ flex-wrap:wrap; padding:8px 12px; } .jump{ flex:1 1 100%; } .seg{ margin:0; flex:1; } .seg button{ flex:1; } .chapter{ scroll-margin-top:112px; } }
+@media (max-width:560px){ .list-hero{ flex-wrap:wrap; padding:12px 14px; gap:10px; } .list-hero .avatar{ width:64px; } .list-hero h3{ font-size:21px; } .list-hero p{ font-size:13px; } .list-hero .btn{ width:100%; max-width:none; padding:9px; }
+  .chapters{ padding:12px 10px 0; } .chapter{ padding:0 9px 12px; } .chapter h4{ margin:0 -9px 10px; font-size:15px; } .chapter h4 small{ display:none; } .stage-grid{ grid-template-columns:1fr 1fr; gap:9px; } .stage-card .txt{ padding:6px 8px; } .stage-card .ttl{ font-size:13px; } }
 
 /* ---------- 2D のチャッピー（compass の chappy.css と同じ動き） ---------- */
 .cp{ display:block; width:100%; height:auto; overflow:visible; }
