@@ -24,13 +24,16 @@
 <script src="js/sim.js"></script>
 <script src="js/stages.js"></script>
 <script src="js/view3d.js"></script>
+<script src="js/scenes.js"></script>
 <script src="js/chappy2d.js"></script>
 <script src="js/config.js"></script>
 <script src="js/secret.js"></script>
+<script src="js/report.js"></script>
 </head>
 <body>
 <header>
   <a class="brand" href="index.html" title="トップページへ">🔧 バーチャル計測制御ラボ</a>
+  <span class="status" id="status" role="status"></span>
   <div class="who"><span class="badge teacher" id="teacherBadge" hidden>🔓 先生モード</span><span class="badge" id="progress"></span></div>
 </header>
 
@@ -46,7 +49,7 @@
   <span class="sep"></span>
   <button class="btn-quiet" id="saveBtn">💾 保存</button>
   <button class="btn-quiet" id="loadBtn">📂 読み込み</button>
-  <span class="status" id="status"></span>
+  <button class="btn-report" id="reportBtn" title="学びの記録を見る・PDFで保存する">📝 レポート</button>
   <button class="btn-key" id="keyBtn" title="先生用：シークレットキー（Ctrl＋Shift＋K）">🔑</button>
 </div>
 
@@ -61,7 +64,7 @@
     <div class="backdrop" id="backdrop"></div>
     <div class="card stagecard" id="stageCard">
       <div id="stage">
-        <div class="hud-top">
+        <div class="hud-top" id="hudTop">
           <div class="mission"><b id="missionTitle"></b><span id="mission"></span><span class="rule" id="rule"></span></div>
           <div class="views">
             <button data-view="iso" class="on">ななめ</button>
@@ -77,22 +80,20 @@
         <div class="hint">ドラッグで回す ・ ホイールで近づく ・ ダブルクリックで元にもどす</div>
       </div>
       <div class="outs">
-        <div class="out" id="oLed">LED<span class="v">消</span></div>
-        <div class="out" id="oFan">ファン<span class="v">止</span></div>
-        <div class="out" id="oPump">ポンプ<span class="v">止</span></div>
-        <div class="out" id="oBuz">ブザー<span class="v">－</span></div>
-        <div class="out" id="oMot">モーター 左/右<span class="v">0 / 0</span></div>
+        <div class="out" id="oLed"><span class="n">LED</span><span class="v">消</span></div>
+        <div class="out" id="oFan"><span class="n">ファン</span><span class="v">止</span></div>
+        <div class="out" id="oPump"><span class="n">ポンプ</span><span class="v">止</span></div>
+        <div class="out" id="oBuz"><span class="n">ブザー</span><span class="v">－</span></div>
+        <div class="out" id="o_door" hidden><span class="n">ドア</span><span class="v">閉</span></div>
+        <div class="out" id="o_sig" hidden><span class="n">信号</span><span class="v">消</span></div>
+        <div class="out" id="o_count" hidden><span class="n">カウント</span><span class="v">0</span></div>
+        <div class="out" id="oMot"><span class="n">モーター 左/右</span><span class="v">0 / 0</span></div>
       </div>
     </div>
 
     <div class="card">
       <h2><span>計測グラフ（30秒）</span>
-        <span class="legend">
-          <span><i style="background:var(--coral)"></i>きょり</span>
-          <span><i style="background:var(--amber)"></i>明るさ</span>
-          <span><i style="background:var(--blue)"></i>温度</span>
-          <span><i style="background:var(--teal)"></i>水分</span>
-        </span></h2>
+        <span class="legend" id="legend"></span></h2>
       <canvas id="graph"></canvas>
     </div>
 
@@ -103,7 +104,7 @@
         <input type="range" id="rDist" min="0" max="100" value="50"><div class="ticks" data-s="distance"></div><div class="mark" data-s="distance"></div><div class="note"></div></div>
       <div class="sensor" id="sLight"><div class="head"><label>💡 明るさ</label><span class="pill" id="vLight"></span></div>
         <input type="range" id="rLight" min="0" max="100" value="60"><div class="ticks" data-s="light"></div><div class="mark" data-s="light"></div><div class="note"></div></div>
-      <div class="sensor"><div class="head"><label>🌡️ 温度</label><span class="pill" id="vTemp"></span></div>
+      <div class="sensor" id="sTemp"><div class="head"><label>🌡️ 温度</label><span class="pill" id="vTemp"></span></div>
         <input type="range" id="rTemp" min="0" max="40" value="22"><div class="ticks" data-s="temp"></div><div class="mark" data-s="temp"></div></div>
       <div class="sensor plant-only"><div class="head"><label>💧 土の水分</label><span class="pill" id="vMoist"></span></div>
         <input type="range" id="rMoist" min="0" max="100" value="50"><div class="ticks" data-s="moisture"></div><div class="mark" data-s="moisture"></div></div>

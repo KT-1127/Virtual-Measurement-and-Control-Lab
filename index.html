@@ -14,7 +14,7 @@
 <title>バーチャル計測制御ラボ | Open EduTech Lab</title>
 <meta name="description" content="ブロックでプログラムを作り、3Dの仮想空間でロボットカーや部屋のセンサーを動かして、計測と制御を学べる無料の教材。インストール不要、ブラウザだけで動きます。">
 <meta property="og:title" content="バーチャル計測制御ラボ">
-<meta property="og:description" content="ブロックでプログラム → 3Dの仮想空間でロボットカーが動く。中学校技術「計測・制御のプログラミング」に対応した23ステージ。">
+<meta property="og:description" content="ブロックでプログラム → 3Dの仮想空間でロボットカーが動く。中学校技術「計測・制御のプログラミング」に対応した51ステージ。">
 <meta property="og:type" content="website">
 <meta property="og:image" content="assets/shots/hero-town.jpg">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -25,6 +25,7 @@
 <script src="js/sim.js" defer></script>
 <script src="js/stages.js" defer></script>
 <script src="js/view3d.js" defer></script>
+<script src="js/scenes.js" defer></script>
 <style>
   :root{
     --night:#0F1B33; --navy:#17305A; --blue:#2F6FB0; --sky:#7CC4F5; --teal:#0FB5AA; --cp:#3AB7C2;
@@ -198,7 +199,7 @@
       <span class="eyebrow"><i></i>無料・インストール不要・ブラウザで動く</span>
       <h1><span class="v">VIRTUAL LAB</span><span class="grad">バーチャル<br>計測制御ラボ</span></h1>
       <p class="lead">ブロックを ならべて プログラムを作ると、3D の 仮想空間で ロボットカーが 走りだす。
-        センサーで 測って、判断して、動かす——「計測と制御」を、遊ぶように 学べる 23 ステージ。</p>
+        センサーで 測って、判断して、動かす——「計測と制御」を、遊ぶように 学べる 51 ステージ。</p>
       <div class="cta">
         <a class="btn main" href="app.html">▶ はじめる</a>
         <a class="btn sub" href="#adults" data-adults>👩‍🏫 先生・保護者の方へ</a>
@@ -231,7 +232,7 @@
       <article class="reveal"><img src="assets/shots/hero-cross.jpg" alt="横断歩道でチャッピーの前で止まるロボットカー" loading="lazy">
         <div><span class="num">01</span><h3>本物のようなセンサー</h3><p>距離センサーは ±20° に広がるビームで測定。道を横切るチャッピーを見つけて止まれるかな？ ぶつかると チャッピーが「いたっ！」。</p></div></article>
       <article class="reveal"><img src="assets/shots/review.jpg" alt="走った跡と「3.0秒・3.0マス」の表示" loading="lazy">
-        <div><span class="num">02</span><h3>ふりかえりができる</h3><p>走った跡、まっすぐ進んだ「○秒・○マス」、ストップウォッチ、計測グラフ。失敗しても その場で原因を さがせます。</p></div></article>
+        <div><span class="num">02</span><h3>ふりかえりができる</h3><p>走った跡、まっすぐ進んだ「○秒・○マス」、ストップウォッチ、計測グラフ。失敗しても その場で原因を さがせます。学びの記録は PDFの レポートに 残せます。</p></div></article>
       <article class="reveal"><img src="assets/shots/talk.jpg" alt="チャッピーがミッションを説明する画面" loading="lazy">
         <div><span class="num">03</span><h3>チャッピーが ナビゲート</h3><p>各ステージは チャッピーの説明 → お手本の動き（プログラムは ないしょ）→ 自分で作る、の流れ。ひとりでも 進められます。</p></div></article>
     </div>
@@ -241,7 +242,7 @@
 <section class="dark">
   <div class="wrap">
     <p class="label reveal">WORLDS</p>
-    <h2 class="reveal">まち・めいろ・ライントレース・へや・植物</h2>
+    <h2 class="reveal">まち・めいろ・植物から、おうち・お店まで</h2>
     <p class="desc reveal">ステージごとに ちがう 3D の世界。視点は「ななめ」「真上」「追いかける」「ロボット」から選べます。</p>
     <div class="gallery">
       <figure class="wide reveal"><img src="assets/shots/hero-room.jpg" alt="夜の部屋で明かりとファンが自動で動く" loading="lazy"><figcaption>🏠 へや：明かり・ファン・ブザーを 自動で</figcaption></figure>
@@ -250,15 +251,19 @@
       <figure class="wide reveal"><img src="assets/shots/hero-stairs.jpg" alt="階段のようなコース" loading="lazy"><figcaption>🪜 くりかえしで 階段を のぼる</figcaption></figure>
       <figure class="wide reveal"><img src="assets/shots/hero-plant.jpg" alt="くもりの午後、植物ライトがトマトを照らす部屋" loading="lazy"><figcaption>🌱 植物の部屋：ライト・水やり・ファンを 自動で</figcaption></figure>
       <figure class="reveal"><img src="assets/shots/plant.jpg" alt="土の水分センサーと水やりポンプ" loading="lazy"><figcaption>💧 土の水分と 時刻で 水やり</figcaption></figure>
+      <figure class="reveal"><img src="assets/shots/life-bath.jpg" alt="お湯がたまった おふろに入るチャッピー" loading="lazy"><figcaption>🛁 おうち：おふろの お湯はり</figcaption></figure>
+      <figure class="wide reveal"><img src="assets/shots/life-town.jpg" alt="電車が通るふみきり" loading="lazy"><figcaption>🚃 まち：ふみきりの しゃ断機と 警報</figcaption></figure>
+      <figure class="wide reveal"><img src="assets/shots/life-guard.jpg" alt="どろぼうを見つけて警報が鳴る部屋" loading="lazy"><figcaption>🚨 安全：おるすばん警備システム</figcaption></figure>
+      <figure class="reveal"><img src="assets/shots/life-safe.jpg" alt="正しい番号で開いた金庫" loading="lazy"><figcaption>🔐 お店：ひみつの番号の 金庫</figcaption></figure>
     </div>
   </div>
 </section>
 
 <section id="stages">
   <div class="wrap">
-    <p class="label reveal">23 STAGES</p>
-    <h2 class="reveal">6つの章で、少しずつ むずかしく</h2>
-    <p class="desc reveal">順次 → 反復 → 分岐 → 計測と制御 へ。さいごは 植物を そだてる 計測・制御に チャレンジ。中学校 技術の流れに そって 進めます。</p>
+    <p class="label reveal">51 STAGES</p>
+    <h2 class="reveal">10の章で、少しずつ むずかしく</h2>
+    <p class="desc reveal">順次 → 反復 → 分岐 → 計測と制御 へ。後半は、植物・家の中・防災・まちなど、くらしの中の 計測・制御に チャレンジ。中学校 技術の流れに そって 進めます。</p>
     <div class="chapters">
       <div class="chap reveal" style="--c:#2F6FB0"><b>1章 順次</b><h4>じゅんばんに動かそう</h4><span class="stars">★〜★★</span><ul><li>まっすぐ進もう</li><li>曲がってみよう</li><li>ちゅう車場に止めよう</li><li>くねくね道</li></ul></div>
       <div class="chap reveal" style="--c:#0FB5AA"><b>2章 反復</b><h4>くりかえしで動かそう</h4><span class="stars">★★〜★★★</span><ul><li>池のまわりを1周</li><li>階段をのぼろう</li></ul></div>
@@ -266,6 +271,10 @@
       <div class="chap reveal" style="--c:#E8604C"><b>4章 計測と制御</b><h4>きょりセンサーで止まろう</h4><span class="stars">★★★〜★★★★</span><ul><li>かべの手前で止まろう</li><li>ブロックのめいろ</li><li>横断歩道のチャッピー</li><li>かべ？それともチャッピー？</li></ul></div>
       <div class="chap reveal" style="--c:#7B5CC4"><b>5章 ライントレース</b><h4>明るさセンサーで走ろう</h4><span class="stars">★★★〜★★★★★</span><ul><li>黒い線で止まろう</li><li>ライントレース（だ円）</li><li>ライントレース（くねくね）</li><li>線の上のチャッピー</li></ul></div>
       <div class="chap reveal" style="--c:#10A36B"><b>6章 生物育成</b><h4>植物をそだてよう</h4><span class="stars">★★〜★★★★★</span><ul><li>暗くなったら植物ライト</li><li>土がかわいたら水やり</li><li>朝と夕方に水やり</li><li>くもりの日はライトでおぎなう</li><li>全自動ビニールハウス</li></ul></div>
+      <div class="chap reveal" style="--c:#E0739A"><b>7章 くらし</b><h4>くらしを便利にしよう</h4><span class="stars">★〜★★★★★</span><ul><li>呼び出しチャイム</li><li>手をかざすと出る水道</li><li>カップめんタイマー</li><li>エアコンの消し忘れ防止</li><li>目覚まし時計</li><li>ろうかのライト</li><li>トイレの換気せん</li><li>冷蔵庫の閉め忘れ</li><li>自動カーテン</li><li>おふろのお湯はり</li><li>まるごとスマートホーム</li></ul></div>
+      <div class="chap reveal" style="--c:#D9442F"><b>8章 防災・安全</b><h4>安全を守ろう</h4><span class="stars">★★〜★★★★★</span><ul><li>火災報知器</li><li>熱中症アラート</li><li>川の増水アラート</li><li>ペットの見守り</li><li>夜の防犯ブザー</li><li>おるすばん警備システム</li></ul></div>
+      <div class="chap reveal" style="--c:#3E7CB1"><b>9章 まち・お店</b><h4>まち・お店ではたらくしくみ</h4><span class="stars">★★〜★★★★★</span><ul><li>洗たく物の雨センサー</li><li>駐車のおしらせ</li><li>かしこい街灯</li><li>スーパーの冷とう庫</li><li>お店の自動ドア</li><li>押しボタン信号</li><li>ふみきり</li><li>駐車場の空き表示</li><li>ひみつの番号の金庫</li></ul></div>
+      <div class="chap reveal" style="--c:#8A6BD1"><b>10章 ロボット</b><h4>はたらくロボット</h4><span class="stars">★★★★〜★★★★★</span><ul><li>おそうじロボット</li><li>レストランの配ぜん</li></ul></div>
     </div>
   </div>
 </section>
@@ -334,7 +343,7 @@
     if(!window.VPView || !window.VPSim || !window.VPStages) return;
     const host = document.getElementById('heroStage'), tip = document.getElementById('heroTip');
     const PLAYLIST = [                                       // [ステージ, 自動で切りかえる視点]
-      ['4-3', ['iso', 'follow']], ['1-4', ['iso', 'robot']], ['5-2', ['iso', 'top']], ['2-2', ['iso', 'follow']], ['3-4', ['iso']],
+      ['4-3', ['iso', 'follow']], ['1-4', ['iso', 'robot']], ['5-2', ['iso', 'top']], ['2-2', ['iso', 'follow']], ['3-4', ['iso']], ['9-7', ['iso']], ['7-3', ['iso']], ['7-10', ['iso']], ['9-9', ['iso']],
     ].map(([id, views]) => ({ st:VPStages.STAGES.find(s => s.id === id), views })).filter(p => p.st);
     if(!PLAYLIST.length) return;
     let active = false, touched = false, idx = 0, timers = [];

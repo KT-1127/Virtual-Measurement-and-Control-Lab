@@ -20,6 +20,7 @@
     sensor('sc_timer','⏲ タイマー(秒)','Number','「▶ 実行」をおしてからの秒数');
     sensor('sc_moisture','💧 土の水分','Number','土の しめりぐあい（0〜100）。かわくと小さく、水をやると大きくなる');
     sensor('sc_hour','🕐 時刻(時)','Number','いまの時刻（0〜23時）。植物の部屋では 1秒で 1時間 すすむ');
+    sensor('sc_count','🔢 カウント','Number','いま数えている数。「カウント」のブロックで ふやしたり へらしたり できる');
     sensor('sc_pir','👤 人がいる','Boolean');
     sensor('sc_button_red','🔴 赤ボタン','Boolean');
     sensor('sc_button_blue','🔵 青ボタン','Boolean');
@@ -56,6 +57,12 @@
       .appendField(new F([['動かす','on'],['止める','off']]),'STATE'), '動かしているあいだ、植物に水をやる');
     stmt('vc_buzzer', 16, b => b.appendDummyInput().appendField('🔔 ブザー')
       .appendField(new F([['鳴らす','on'],['止める','off']]),'STATE'));
+    stmt('vc_door', 16, b => b.appendDummyInput().appendField('🚪 ドア・しゃ断機')
+      .appendField(new F([['開ける','on'],['閉める','off']]),'STATE'), 'ドアや ふみきりの しゃ断機を 開ける・閉める');
+    stmt('vc_signal', 16, b => b.appendDummyInput().appendField('🚦 信号')
+      .appendField(new F([['青','green'],['赤','red'],['消す','off']]),'COLOR').appendField('にする'));
+    stmt('vc_count', 230, b => b.appendDummyInput().appendField('🔢 カウントを')
+      .appendField(new F([['1 ふやす','up'],['1 へらす','down'],['0 にする','reset']]),'OP'), '数を かぞえて おぼえておく（はじめは 0）');
     B['vc_show'] = { init(){
       this.appendValueInput('VALUE').appendField('📟 表示する');
       this.setPreviousStatement(true); this.setNextStatement(true); this.setColour(16);
@@ -95,7 +102,7 @@
       {kind:'block',type:'sc_button_red'},{kind:'block',type:'sc_button_blue'},
       {kind:'block',type:'sc_timer'} ]},
     { kind:'category', name:'すう字', colour:'230', contents:[
-      {kind:'block',type:'math_number'} ]},
+      {kind:'block',type:'math_number'},{kind:'block',type:'sc_count'},{kind:'block',type:'vc_count'} ]},
     { kind:'category', name:'はんだん', colour:'40', contents:[
       {kind:'block', type:'controls_if', extraState:{ hasElse:true } },
       {kind:'block', type:'controls_if'},
@@ -105,6 +112,7 @@
       {kind:'block',type:'logic_boolean'} ]},
     { kind:'category', name:'出力', colour:'16', contents:[
       {kind:'block',type:'sc_led'},{kind:'block',type:'sc_fan'},{kind:'block',type:'vc_pump'},{kind:'block',type:'vc_buzzer'},
+      {kind:'block',type:'vc_door'},{kind:'block',type:'vc_signal'},
       {kind:'block',type:'vc_show', inputs:{ VALUE:{ block:{ type:'sc_distance' } } } },
       {kind:'block',type:'sc_wait'} ]},
     { kind:'category', name:'くりかえし', colour:'120', contents:[
@@ -116,7 +124,7 @@
 
   const OP = { EQ:'==', NEQ:'!=', LT:'<', LTE:'<=', GT:'>', GTE:'>=' };
   const SENSOR = { sc_distance:'distance', sc_light:'light', sc_temp:'temp', sc_timer:'timer', sc_pir:'pir',
-                   sc_button_red:'button_red', sc_button_blue:'button_blue', sc_moisture:'moisture', sc_hour:'hour' };
+                   sc_button_red:'button_red', sc_button_blue:'button_blue', sc_moisture:'moisture', sc_hour:'hour', sc_count:'count' };
 
   // 値ブロック → 式（chappy では「センサー 記号 数」に限っていたが、ここでは木のまま持つ）
   function expr(b){
@@ -150,6 +158,9 @@
     if(t==='sc_fan') return {type:'fan', value:b.getFieldValue('STATE')==='on'};
     if(t==='vc_buzzer') return {type:'buzzer', value:b.getFieldValue('STATE')==='on'};
     if(t==='vc_pump') return {type:'pump', value:b.getFieldValue('STATE')==='on'};
+    if(t==='vc_door') return {type:'door', value:b.getFieldValue('STATE')==='on'};
+    if(t==='vc_signal') return {type:'signal', value:b.getFieldValue('COLOR')};
+    if(t==='vc_count') return {type:'count', op:b.getFieldValue('OP')};
     if(t==='vc_show') return {type:'show', expr:expr(b.getInputTargetBlock('VALUE'))};
     if(t==='sc_wait') return {type:'wait', value:num('SEC')};
     if(t==='sc_forever') return {type:'forever', actions:body(b,'DO')};
@@ -202,6 +213,9 @@
       case 'fan':    return { type:'sc_fan', fields:{ STATE:onoff(a.value) } };
       case 'buzzer': return { type:'vc_buzzer', fields:{ STATE:onoff(a.value) } };
       case 'pump':   return { type:'vc_pump', fields:{ STATE:onoff(a.value) } };
+      case 'door':   return { type:'vc_door', fields:{ STATE:onoff(a.value) } };
+      case 'signal': return { type:'vc_signal', fields:{ COLOR:a.value } };
+      case 'count':  return { type:'vc_count', fields:{ OP:a.op } };
       case 'show':   return { type:'vc_show', inputs:value('VALUE', a.expr) };
       case 'forever': return { type:'sc_forever', inputs:statement('DO', a.actions) };
       case 'repeat': return { type:'controls_repeat_ext',

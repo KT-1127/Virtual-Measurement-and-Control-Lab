@@ -201,7 +201,7 @@
         <div class="left">
           <span class="badge-live"><span class="live-dot"></span>ブラウザですぐ使える</span>
           <h3>バーチャル計測制御ラボで学ぼう</h3>
-          <p>キャラクター「チャッピー」がロボットカーに変身！ センサーで測って、判断して、動かす。23のステージで、計測と制御のプログラミングを段階的に体験できます。植物を育てる部屋もあります。</p>
+          <p>キャラクター「チャッピー」がロボットカーに変身！ センサーで測って、判断して、動かす。51のステージで、計測と制御のプログラミングを段階的に体験できます。植物を育てる部屋もあります。</p>
         </div>
         <a href="../app.html" class="btn-launch">▶ 今すぐはじめる</a>
       </div>
@@ -258,14 +258,14 @@
       <tr><td>公開</td><td>GitHub Pages（静的ファイル）。ダウンロードして <code>app.html</code> を開けばオフラインでも動作</td></tr>
       <tr><td>対象</td><td>小学校高学年〜中学生（中学校 技術「計測・制御のプログラミング」「生物育成の技術」）・教員研修</td></tr>
       <tr><td>動作環境</td><td>Chrome / Edge / Safari / Firefox（パソコン・Chromebook。WebGL が使える環境）</td></tr>
-      <tr><td>保存</td><td>作ったプログラムとクリア記録は、利用者のブラウザ内にのみ保存（サーバーへの送信なし）。利用状況の把握のため Google アナリティクスを使用（匿名）</td></tr>
+      <tr><td>保存</td><td>作ったプログラム・クリア記録・学習レポートの内容は、利用者のブラウザ内にのみ保存（サーバーへの送信なし）。利用状況の把握のため Google アナリティクスを使用（匿名）</td></tr>
     </tbody>
   </table>
 
   <!-- ── ステージ ── -->
   <p class="section-label" id="stages">STAGES</p>
-  <p class="section-title">6つの章・23ステージで、段階的に深く学べる</p>
-  <p class="section-desc">順次 → 反復 → 分岐 → 計測と制御 → センサーの組み合わせ、と少しずつ難しくなるように並べています。6章では、植物の育成を題材に、時刻や土の水分で動く計測・制御に取り組みます。各ステージには、チャッピーによる説明・ヒント・お手本アニメーションがあります。</p>
+  <p class="section-title">10の章・51ステージで、段階的に深く学べる</p>
+  <p class="section-desc">順次 → 反復 → 分岐 → 計測と制御 → センサーの組み合わせ、と少しずつ難しくなるように並べています。6章では、植物の育成を題材に、時刻や土の水分で動く計測・制御に取り組みます。各ステージには、チャッピーによる説明・ヒント・お手本アニメーションがあります。ステージ一覧は「章ごと」と「難しさ（★1〜5）ごと」に切りかえられるので、授業の進度や生徒に合わせて選べます。</p>
 
   <!-- 1章 -->
   <div class="feature-block" style="--accent:var(--brand)">
@@ -397,9 +397,121 @@
     <div class="feature-block-foot"></div>
   </div>
 
+  <!-- 7章 -->
+  <div class="feature-block" id="ch7" style="--accent:var(--teal)">
+    <div class="feature-block-head">
+      <div class="fb-icon" style="background:var(--teal-tint);color:var(--teal);font-size:18px;font-weight:900;">07</div>
+      <div class="fb-meta">
+        <div class="fb-number">CHAPTER 07 &nbsp;·&nbsp; 難易度 ☆〜☆☆☆☆☆</div>
+        <div class="fb-title">くらしを便利にしよう</div>
+        <span class="fb-tag" style="background:var(--teal-tint);color:var(--teal)">家の中の計測・制御 &nbsp;·&nbsp; 11ステージ</span>
+      </div>
+    </div>
+    <div class="fb-img"><img src="../assets/shots/life-home.jpg" alt="カップめんのタイマーがなる台所" loading="lazy"></div>
+    <div class="fb-desc">朝起きてから夜ねるまで、家の中にはセンサーで動くものがたくさんあります。ボタン・人感・きょり・時刻などを使い、「すぐ動かす」「少し待つ」「もう一度確かめる」といった、くらしに合わせた制御を考えます。</div>
+    <div class="fb-points">
+      <div class="fb-point"><span class="pt-icon">⏱️</span><div class="pt-body"><strong>時間差の制御</strong><span>人がいなくなって3秒後に消す、明かりはすぐ消して換気せんはあとで止める、など。</span></div></div>
+      <div class="fb-point"><span class="pt-icon">🔁</span><div class="pt-body"><strong>もう一度確かめる</strong><span>冷蔵庫が「ちょっと開いた」のか「閉め忘れ」なのかを、3秒待って測り直して見分けます。</span></div></div>
+    </div>
+    <div class="stage-list">
+      <div><b>7-1</b>呼び出しチャイム <span class="st">★</span></div>
+      <div><b>7-2</b>手をかざすと出る水道 <span class="st">★★</span></div>
+      <div><b>7-3</b>カップめんタイマー <span class="st">★★</span></div>
+      <div><b>7-4</b>エアコンの消し忘れ防止 <span class="st">★★★</span></div>
+      <div><b>7-5</b>目覚まし時計 <span class="st">★★★</span></div>
+      <div><b>7-6</b>ろうかのライト <span class="st">★★★</span></div>
+      <div><b>7-7</b>トイレの換気せん <span class="st">★★★</span></div>
+      <div><b>7-8</b>冷蔵庫の閉め忘れ <span class="st">★★★★</span></div>
+      <div><b>7-9</b>自動カーテン <span class="st">★★★</span></div>
+      <div><b>7-10</b>おふろのお湯はり <span class="st">★★★★</span></div>
+      <div><b>7-11</b>まるごとスマートホーム <span class="st">★★★★★</span></div>
+    </div>
+    <div class="feature-block-foot"></div>
+  </div>
+
+  <!-- 8章 -->
+  <div class="feature-block" id="ch8" style="--accent:var(--red)">
+    <div class="feature-block-head">
+      <div class="fb-icon" style="background:var(--red-tint);color:var(--red);font-size:18px;font-weight:900;">08</div>
+      <div class="fb-meta">
+        <div class="fb-number">CHAPTER 08 &nbsp;·&nbsp; 難易度 ☆☆〜☆☆☆☆☆</div>
+        <div class="fb-title">安全を守ろう</div>
+        <span class="fb-tag" style="background:var(--red-tint);color:var(--red)">災害・防犯の計測・制御 &nbsp;·&nbsp; 6ステージ</span>
+      </div>
+    </div>
+    <div class="fb-img"><img src="../assets/shots/life-safety.jpg" alt="大雨で増水した川とアラート" loading="lazy"></div>
+    <div class="fb-desc">火災・熱中症・増水・防犯を題材に、危険の度合いに合わせて知らせ方を変える「段階のある判断」や、「または」「ではない」を使った条件を学びます。</div>
+    <div class="fb-points">
+      <div class="fb-point"><span class="pt-icon">🚦</span><div class="pt-body"><strong>注意ときけんを分ける</strong><span>28℃で注意、31℃できけん、のように、さかいめを2つ使います。</span></div></div>
+      <div class="fb-point"><span class="pt-icon">🌙</span><div class="pt-body"><strong>夜中の時刻</strong><span>22時から朝5時前までを「または」で表します。</span></div></div>
+    </div>
+    <div class="stage-list">
+      <div><b>8-1</b>火災報知器 <span class="st">★★</span></div>
+      <div><b>8-2</b>熱中症アラート <span class="st">★★★</span></div>
+      <div><b>8-3</b>川の増水アラート <span class="st">★★★</span></div>
+      <div><b>8-4</b>ペットの見守り <span class="st">★★★</span></div>
+      <div><b>8-5</b>夜の防犯ブザー <span class="st">★★★★</span></div>
+      <div><b>8-6</b>おるすばん警備システム <span class="st">★★★★★</span></div>
+    </div>
+    <div class="feature-block-foot"></div>
+  </div>
+
+  <!-- 9章 -->
+  <div class="feature-block" id="ch9" style="--accent:var(--brand)">
+    <div class="feature-block-head">
+      <div class="fb-icon" style="background:var(--brand-tint);color:var(--brand);font-size:18px;font-weight:900;">09</div>
+      <div class="fb-meta">
+        <div class="fb-number">CHAPTER 09 &nbsp;·&nbsp; 難易度 ☆☆〜☆☆☆☆☆</div>
+        <div class="fb-title">まち・お店ではたらくしくみ</div>
+        <span class="fb-tag" style="background:var(--brand-tint);color:var(--brand)">信号・ドア・カウント &nbsp;·&nbsp; 9ステージ</span>
+      </div>
+    </div>
+    <div class="fb-img"><img src="../assets/shots/life-town.jpg" alt="電車が通るふみきり" loading="lazy"></div>
+    <div class="fb-desc">まちやお店の自動化がテーマです。ドア・しゃ断機と信号のブロックに加え、数をおぼえておく「カウント」（かんたんな変数）を使って、安全で便利なしくみを作ります。</div>
+    <div class="fb-points">
+      <div class="fb-point"><span class="pt-icon">🚪</span><div class="pt-body"><strong>安全を考えた制御</strong><span>自動ドアは人をはさまない、ふみきりは2秒待ってから閉める、など理由のある順番を考えます。</span></div></div>
+      <div class="fb-point"><span class="pt-icon">🔢</span><div class="pt-body"><strong>数をおぼえる</strong><span>1台を何回も数えないくふうをして、満車・空きを表示します。</span></div></div>
+    </div>
+    <div class="stage-list">
+      <div><b>9-1</b>洗たく物の雨センサー <span class="st">★★</span></div>
+      <div><b>9-2</b>駐車のおしらせ <span class="st">★★★</span></div>
+      <div><b>9-3</b>かしこい街灯 <span class="st">★★★</span></div>
+      <div><b>9-4</b>スーパーの冷とう庫 <span class="st">★★★</span></div>
+      <div><b>9-5</b>お店の自動ドア <span class="st">★★★★</span></div>
+      <div><b>9-6</b>押しボタン信号 <span class="st">★★★★</span></div>
+      <div><b>9-7</b>ふみきり <span class="st">★★★★★</span></div>
+      <div><b>9-8</b>駐車場の空き表示 <span class="st">★★★★★</span></div>
+      <div><b>9-9</b>ひみつの番号の金庫 <span class="st">★★★★★</span></div>
+    </div>
+    <div class="feature-block-foot"></div>
+  </div>
+
+  <!-- 10章 -->
+  <div class="feature-block" id="ch10" style="--accent:var(--violet)">
+    <div class="feature-block-head">
+      <div class="fb-icon" style="background:var(--violet-tint);color:var(--violet);font-size:18px;font-weight:900;">10</div>
+      <div class="fb-meta">
+        <div class="fb-number">CHAPTER 10 &nbsp;·&nbsp; 難易度 ☆☆☆☆〜☆☆☆☆☆</div>
+        <div class="fb-title">はたらくロボット</div>
+        <span class="fb-tag" style="background:var(--violet-tint);color:var(--violet)">センサーの組み合わせ &nbsp;·&nbsp; 2ステージ</span>
+      </div>
+    </div>
+    <div class="fb-img"><img src="../assets/shots/life-robot.jpg" alt="床をきれいにするおそうじロボット" loading="lazy"></div>
+    <div class="fb-desc">実際にはたらくロボットを題材に、センサーと動きを組み合わせます。おそうじロボットは90秒で床の60%、配ぜんロボットは線をたどりながらお客さんを待つことが目標です。</div>
+    <div class="fb-points">
+      <div class="fb-point"><span class="pt-icon">🧹</span><div class="pt-body"><strong>くふうが結果に出る</strong><span>90°だけで曲がると同じ道ばかり。曲がる角度を変えると、きれいになる床が増えます。</span></div></div>
+      <div class="fb-point"><span class="pt-icon">🍽️</span><div class="pt-body"><strong>2つのセンサー</strong><span>明るさで線をたどり、きょりでお客さんを見つけます。</span></div></div>
+    </div>
+    <div class="stage-list">
+      <div><b>10-1</b>おそうじロボット <span class="st">★★★★</span></div>
+      <div><b>10-2</b>レストランの配ぜん <span class="st">★★★★★</span></div>
+    </div>
+    <div class="feature-block-foot"></div>
+  </div>
+
   <!-- ── 機能 ── -->
   <p class="section-label" id="features">機能一覧</p>
-  <p class="section-title">学びを支える 4つのコア機能</p>
+  <p class="section-title">学びを支える 5つのコア機能</p>
   <p class="section-desc">「やってみる → 見る → 気づく → なおす」を、生徒が自分の力で回せるように設計しています。</p>
 
   <!-- FEATURE 01 -->
@@ -461,11 +573,32 @@
   </div>
 
   <!-- FEATURE 04 -->
+  <div class="feature-block" style="--accent:var(--teal)">
+    <div class="feature-block-head">
+      <div class="fb-icon" style="background:var(--teal-tint)">📝</div>
+      <div class="fb-meta">
+        <div class="fb-number">FEATURE 04</div>
+        <div class="fb-title">学びを記録する「学習レポート」（PDF保存）</div>
+        <span class="fb-tag" style="background:var(--teal-tint);color:var(--teal)">記録 · 評価</span>
+      </div>
+    </div>
+    <div class="fb-img"><img src="../assets/shots/report.jpg" alt="直す前とクリアしたプログラムがならぶ学習レポート" loading="lazy"></div>
+    <div class="fb-desc">ツールバーの「📝 レポート」で、挑戦の記録と生徒のことばを1つのレポートにまとめます。「PDFで保存」を押し、印刷画面の送信先で「PDFに保存」を選ぶと、提出できるファイルになります。</div>
+    <div class="fb-points">
+      <div class="fb-point"><span class="pt-icon">🧩</span><div class="pt-body"><strong>直す前と後のプログラム</strong><span>はじめてクリアする直前の失敗と、クリアしたプログラムをブロックの絵でならべます。のせるステージは選べます。</span></div></div>
+      <div class="fb-point"><span class="pt-icon">✍️</span><div class="pt-body"><strong>自分のことばでまとめる</strong><span>クリアしたときのひとことメモと、「どう直したか」「身のまわりの計測・制御」などの3つの問いに答えます。</span></div></div>
+      <div class="fb-point"><span class="pt-icon">🔎</span><div class="pt-body"><strong>評価のめやす</strong><span>4つの観点で自己評価。クリア数や実行回数などの根拠が自動で入り、先生の記入らんもあります。</span></div></div>
+      <div class="fb-point"><span class="pt-icon">🗑</span><div class="pt-body"><strong>共用のパソコンでは</strong><span>PDFを保存したあと、レポート画面の「記録を消す」→「クリアと プログラムも 消す」で、次の人のために空にできます。</span></div></div>
+    </div>
+    <div class="feature-block-foot"></div>
+  </div>
+
+  <!-- FEATURE 05 -->
   <div class="feature-block" style="--accent:var(--violet)">
     <div class="feature-block-head">
       <div class="fb-icon" style="background:var(--violet-tint)">🔑</div>
       <div class="fb-meta">
-        <div class="fb-number">FEATURE 04</div>
+        <div class="fb-number">FEATURE 05</div>
         <div class="fb-title">先生用：シークレットキーで答えの例を表示</div>
         <span class="fb-tag" style="background:var(--violet-tint);color:var(--violet)">教員向け · 授業準備</span>
       </div>
@@ -554,12 +687,12 @@
   <table class="spec-table" style="margin-bottom:40px;">
     <thead><tr><th>センサー</th><th>値の範囲と、だいたいの値</th><th>ステージの目安（さかいめ）</th></tr></thead>
     <tbody>
-      <tr><td>💡 明るさ<br>（へや・植物）</td><td>0〜100。明るい部屋 80くらい・暗い部屋 10〜15。<br>植物の部屋：晴れの昼 85・朝夕 50・くもりの昼 20くらい・夜 8</td><td><b>30より小さい＝暗い</b>（3-1・3-3・3-4・6-1・6-4・6-5）</td></tr>
+      <tr><td>💡 明るさ<br>（へや・植物）</td><td>0〜100。明るい部屋 80くらい・暗い部屋 10〜15。<br>植物の部屋：晴れの昼 85・朝夕 50・くもりの昼 20くらい・夜 8</td><td><b>30より小さい＝暗い</b>（3-1・3-3・3-4・6-1・6-4・6-5・7-11・9-3）<br><b>30以上＝冷蔵庫が開いている</b>（7-8）・<b>30以上＝外が明るい</b>（7-9 カーテン）</td></tr>
       <tr><td>💡 明るさ<br>（ロボットカー）</td><td>車の前の下の床の明るさ。白い床・芝生 85〜95くらい、黒い線 10くらい</td><td><b>50より小さい＝黒い線の上</b>（5-1〜5-4）</td></tr>
-      <tr><td>📏 きょり</td><td>0〜100cm（1マス＝30cm）。前に何もないときは 100</td><td><b>10cmより小さい＝近い</b>（4-1 かべの手前で止まる）<br><b>15cm</b>（4-2 めいろ）・<b>20cm</b>（4-3・4-4・5-4 チャッピーやかべ）</td></tr>
-      <tr><td>🌡️ 温度</td><td>0〜40℃。ふつう 22〜25℃、あつい日は 30℃をこえる</td><td><b>28℃以上＝あつい</b>（3-2・3-4 ファン）・<b>35℃以上＝あぶない</b>（3-4 ブザー）<br><b>30℃以上＝あつい</b>（6-5 ビニールハウスのファン）</td></tr>
-      <tr><td>💧 土の水分</td><td>0〜100。水やり直後 60〜90、時間がたつと へっていく</td><td><b>30より小さい＝かわいた</b>（6-2・6-5 水やり）<br>15より小さいと しおれて失敗、95をこえると 根がくさって失敗</td></tr>
-      <tr><td>🕐 時刻</td><td>0〜23時。植物の部屋では 1秒で1時間すすむ</td><td><b>昼間＝6時〜17時台</b>（6以上 かつ 18より小さい）（6-4・6-5）<br><b>7 または 17</b>＝朝と夕方の水やりの時間（6-3）</td></tr>
+      <tr><td>📏 きょり</td><td>0〜100cm（1マス＝30cm）。前に何もないときは 100</td><td><b>10cmより小さい＝近い</b>（4-1 かべの手前で止まる）<br><b>15cm</b>（4-2 めいろ）・<b>20cm</b>（4-3・4-4・5-4・10-2）<br><b>10cm</b>（7-2 水道）・<b>20cm</b>（7-10 おふろ）・<b>15cm</b>（10-1 おそうじ）・<b>50cm／20cm</b>（8-3 川・9-2 駐車）・<b>50cm</b>（9-3 街灯）・<b>60cm</b>（9-7 電車）</td></tr>
+      <tr><td>🌡️ 温度</td><td>0〜40℃。ふつう 22〜25℃、あつい日は 30℃をこえる</td><td><b>28℃以上＝あつい</b>（3-2・3-4 ファン）・<b>35℃以上＝あぶない</b>（3-4 ブザー）<br><b>30℃以上＝あつい</b>（6-5 ビニールハウスのファン）<br><b>28℃</b>（7-4・7-11・8-4）・<b>28℃＝注意／31℃＝きけん</b>（8-2）・<b>45℃以上＝あつすぎ</b>（7-10 おふろ）・<b>60℃以上＝火事</b>（8-1）・<b>-15℃以上＝冷やす</b>（9-4）</td></tr>
+      <tr><td>💧 土の水分</td><td>0〜100。水やり直後 60〜90、時間がたつと へっていく</td><td><b>30より小さい＝かわいた</b>（6-2・6-5 水やり）<br>15より小さいと しおれて失敗、95をこえると 根がくさって失敗<br><b>50以上＝雨</b>（9-1 洗たく物）</td></tr>
+      <tr><td>🕐 時刻</td><td>0〜23時。植物の部屋では 1秒で1時間すすむ</td><td><b>昼間＝6時〜17時台</b>（6以上 かつ 18より小さい）（6-4・6-5）<br><b>7 または 17</b>＝朝と夕方の水やりの時間（6-3）<br><b>7時</b>＝起きる時間（7-5・7-11）・<b>7時から</b>＝カーテンを開けてよい時間（7-9）・<b>22時〜4時台</b>＝夜（8-5）</td></tr>
     </tbody>
   </table>
 
@@ -573,7 +706,7 @@
     <dl class="notice-dl">
       <div class="notice-row">
         <dt class="notice-dt">💾 データについて</dt>
-        <dd class="notice-dd">個人情報は収集しません。作ったプログラムとクリア記録は、利用者のブラウザ内にのみ保存され、サーバーへは送信されません。ブラウザのデータを消すと記録も消えます。サービス改善のため Google アナリティクスで利用状況を匿名で集計しています。</dd>
+        <dd class="notice-dd">個人情報は収集しません。作ったプログラム・クリア記録・学習レポートに書いた内容（名前など）は、利用者のブラウザ内にのみ保存され、サーバーへは送信されません。ブラウザのデータを消すと記録も消えます。サービス改善のため Google アナリティクスで利用状況を匿名で集計しています。</dd>
       </div>
       <div class="notice-row">
         <dt class="notice-dt">🧪 シミュレーションについて</dt>

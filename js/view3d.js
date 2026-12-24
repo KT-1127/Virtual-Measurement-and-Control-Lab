@@ -582,10 +582,13 @@
       disposeCourse();
       course = new T.Group(); anims = [];
       const c = world.course;
+      roomSay = null; roomGood = false; roomChappyAt = new T.Vector3(0, 150, 0); roomNoteAt = new T.Vector3(0, 120, 0);
       floorTex.needsUpdate = true;
       hemi.intensity = 1.4; hemi.color.set('#EAF4FF'); sun.intensity = 2.4; sun.color.set('#FFF4E2');
       host.style.background = SKY_DAY;
-      if(c.plant) buildPlant(course);
+      if(c.scene) VPScenes.build(c.scene, { g:course, world, anims, hemi, sun, host, roomShell, makeFan, makeThermo, roomBg,
+        say(text, good){ roomSay = text; roomGood = !!good; }, at(x, y, z){ roomChappyAt.set(x, y, z); }, note(x, y, z){ roomNoteAt = new T.Vector3(x, y, z); } });
+      else if(c.plant) buildPlant(course);
       else if(c.room) buildRoom(course);
       else {
         buildRim(course);
@@ -603,12 +606,36 @@
         if(c.goal) buildGoal(course, c.goal);
         if(c.checkpoints) buildCheckpoints(course, c.checkpoints);
         buildWalkers(course);
+        if(c.clean) buildDust(course);
+        if(c.carry){                                           // 配ぜんロボット：前に おぼんと料理をのせる
+          const tray = new T.Group(); course.add(tray);
+          tray.add(mesh(cyl(13, 13, 1.6, 28), std('#AEB8C4', { metalness:0.4, roughness:0.4 }), 27, 22, 0), mesh(cyl(9.5, 7, 2.4, 28), toy('#FFFFFF'), 27, 24, 0),
+            mesh(new T.SphereGeometry(6.5, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), toy('#F2A33A'), 27, 24.6, 0), mesh(new T.SphereGeometry(2, 10, 8), toy('#E2432F'), 27, 31.6, 0));
+          anims.push(() => { tray.position.set(X(world.car.x), 0.4, Z(world.car.y)); tray.rotation.y = -world.car.a; });
+        }
       }
       scene.add(course);
       car.root.visible = !c.room; beam.visible = ring.visible = false;
       resetFx();
       if(resetView) setView('iso');
       else if(cam.mode === 'iso' || cam.mode === 'top') cam.radius = fitRadius(cam.theta, cam.phi);
+    }
+
+    // おそうじロボット（10-1）：床のほこりの絵を、通ったところだけ消していく
+    function buildDust(g){
+      const q = 0.6, r = world.clean.r, tex = canvasTex(W * q, H * q, c => {
+        c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W * q, H * q); c.fillStyle = 'rgba(120,104,84,.55)'; c.fillRect(0, 0, W * q, H * q);
+        for(let i = 0; i < 700; i++){ c.fillStyle = ['rgba(90,76,60,.6)', 'rgba(150,134,112,.7)', 'rgba(70,60,50,.5)'][i % 3]; c.beginPath(); c.arc(rnd(i, 1) * W * q, rnd(i, 2) * H * q, 0.8 + rnd(i, 3) * 2.4, 0, Math.PI * 2); c.fill(); }
+      });
+      g.add(mesh(new T.PlaneGeometry(W, H).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map:tex, transparent:true, depthWrite:false }), 0, 0.9, 0, false));
+      let id = -1, px = 0, py = 0;
+      anims.push(() => {
+        const c = tex.image.getContext('2d'), k = world.car;
+        if(world.clean.id !== id){ id = world.clean.id; tex.redraw(); px = k.x; py = k.y; }
+        else if(Math.hypot(k.x - px, k.y - py) < 0.5) return;
+        c.globalCompositeOperation = 'destination-out'; c.strokeStyle = '#000'; c.lineCap = 'round'; c.lineWidth = r * 2 * q;
+        c.beginPath(); c.moveTo(px * q, py * q); c.lineTo(k.x * q + 0.01, k.y * q); c.stroke(); px = k.x; py = k.y; tex.needsUpdate = true;
+      });
     }
 
     function buildRim(g){
@@ -1144,7 +1171,7 @@
           : darkDay ? 'くらくて そだたないよ…' : gladT > 0 ? 'ありがとう！' : sleepy ? 'zzz…' : null;
       });
     }
-    let roomNoteAt = null, roomChappyAt = null, roomSay = null;
+    let roomNoteAt = null, roomChappyAt = null, roomSay = null, roomGood = false;
 
     // k：明るさ（0＝夜〜1＝昼）、overcast：くもりぐあい（0〜1。植物の部屋で使う）
     function drawSky(c, k, overcast = 0){
@@ -1196,7 +1223,7 @@
     }
     function fitRadius(theta, phi){
       tmpCam.copy(camera);
-      const top = world.course.cam.top, pts = [];
+      const t0 = world.course.cam.top, top = host.classList.contains('hud-out') && t0 > 240 ? 235 : t0, pts = [];   // hud-out：ミッションの欄が 3D に重ならない画面
       for(const sx of [-1, 1]) for(const sz of [-1, 1]) for(const y of [-26, top]) pts.push(new T.Vector3(sx * (W / 2 + M), y, sz * (H / 2 + M)));
       let lo = 150, hi = 5000;
       for(let i = 0; i < 26; i++){
@@ -1377,7 +1404,7 @@
     function updateOverlay(s){
       if(world.isRoom()){
         [tagD, tagL].forEach(d => place(d));
-        bubble.classList.toggle('ouch', roomSay !== null && roomSay !== 'ありがとう！' && roomSay !== 'zzz…');
+        bubble.classList.toggle('ouch', roomSay !== null && !roomGood && roomSay !== 'ありがとう！' && roomSay !== 'zzz…');
         place(bubble, roomChappyAt.x, roomChappyAt.y, roomChappyAt.z, roomSay);
         return;
       }
@@ -1411,5 +1438,6 @@
     return view;
   }
 
-  global.VPView = { createView, makeChappy };
+  // kit：scenes.js（くらしの場面）で使う道具
+  global.VPView = { createView, makeChappy, BUILD, kit:{ T, X, Z, std, toy, mesh, group, cyl, roundedBox, canvasTex, glowSprite, makeChappy, clamp, rnd } };
 })(window);

@@ -145,20 +145,21 @@
     return Math.min(best, t);
   }
 
-  const VERBS = { led:['ついて', '消えて'], fan:['回って', '止まって'], buzzer:['鳴って', '止まって'], pump:['動いて', '止まって'] };
-  const NAMES = { led:'明かり（LED）', fan:'ファン', buzzer:'ブザー', pump:'水やりポンプ' };
+  const VERBS = { led:['ついて', '消えて'], fan:['回って', '止まって'], buzzer:['鳴って', '止まって'], pump:['動いて', '止まって'], door:['開いて', '閉まって'] };
+  const NAMES = { led:'明かり（LED）', fan:'ファン', buzzer:'ブザー', pump:'水やりポンプ', door:'ドア', sig:'信号', count:'カウント' };
+  const SIGNAL = { green:'青', red:'赤', off:'消えている' };
   // 植物の部屋（6章）：1秒 ＝ 1時間。明るさは時刻（日の出・日の入り）と くもり（cloud）で決まる
   const daylight = h => h >= 7 && h < 17 ? 85 : h === 6 || h === 17 ? 50 : 8;
 
   function createWorld(){
     const floor = document.createElement('canvas'); floor.width = W * S; floor.height = H * S;
     const fctx = floor.getContext('2d', { willReadFrequently:true });
-    const out = { led:false, fan:false, buzzer:false, pump:false, l:0, r:0, display:'' };
+    const out = { led:false, fan:false, buzzer:false, pump:false, door:false, sig:'off', count:0, l:0, r:0, display:'' };
     const panel = { light:60, temp:22, distance:50, pir:false, button_red:false, button_blue:false, moisture:50, hour:12, cloud:1, dry:0 };
     const world = { W, H, CAR_R, SENSOR_AHEAD, MOVER_R, BEAM, PX_PER_SPEED, floor, out, panel,
       stage:null, course:null, seed:1, car:{ x:0, y:0, a:0 }, movers:[], ray:null, bump:0, wheel:{ l:0, r:0 },
       laps:0, cp:0, cleared:false, failed:null, active:false, simTime:0, checks:[], on:{} };
-    let last = performance.now(), timer0 = 0, running = false, lapAcc = 0, lapPrev = 0, light = 0, distance = 0;
+    let last = performance.now(), timer0 = 0, running = false, lapAcc = 0, lapPrev = 0, light = 0, distance = 0, level = 0;
     const fire = (name, ...a) => { const f = world.on[name]; if(f) f(...a); };
 
     function setStage(stage, seed){ world.stage = stage; build(seed || stage.demoSeed || 1); }
@@ -177,18 +178,40 @@
     function reset(){
       const c = world.course, s = c.start || { x:-999, y:-999, a:0 };
       world.car = { x:s.x, y:s.y, a:s.a };
-      Object.assign(out, { led:false, fan:false, buzzer:false, pump:false, l:0, r:0, display:'' });
+      Object.assign(out, { led:false, fan:false, buzzer:false, pump:false, door:false, sig:'off', count:0, l:0, r:0, display:'' }, c.init);   // init：はじめから開いているしゃ断機など
       Object.assign(world, { bump:0, laps:0, cp:0, cleared:false, failed:null, active:false, simTime:0, straight:null });
       world.movers = (c.movers || []).map(m => ({ def:m, x:m.a[0], y:m.a[1], phase:'wait', target:1, t:0,
         walking:false, hurt:0, face:Math.atan2(m.b[1] - m.a[1], m.b[0] - m.a[0]) }));
       world.checks = c.script ? c.script.checks.map(() => false) : [];
       if(c.script){
+        if(c.script.cooler) panel.temp = c.script.cooler.start;
+        if(c.script.bath) panel.distance = level = c.script.bath.start;
         panel.cloud = 1; panel.dry = c.script.soil ? c.script.soil.dry : 0;
         panel.moisture = c.script.soil ? c.script.soil.start : 60;
         applyScript(0);
       }
+      if(c.clean) resetClean(c.clean);
       lapAcc = 0; if(c.lap) lapPrev = Math.atan2(s.y - c.lap.cy, s.x - c.lap.cx);
       last = performance.now(); measure();
+    }
+
+    // ---------- おそうじロボット：通った床をマスごとに「きれい」にする ----------
+    const CELL = 10;
+    function resetClean(cl){
+      const nx = Math.ceil(W / CELL), ny = Math.ceil(H / CELL), cells = new Uint8Array(nx * ny);   // 0＝そうじしない所 1＝よごれ 2＝きれい
+      let total = 0;
+      for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++)
+        if(!hitsObject((i + 0.5) * CELL, (j + 0.5) * CELL, 1)){ cells[j * nx + i] = 1; total++; }
+      world.clean = { r:cl.r, need:cl.need, nx, ny, cells, total, done:0, rate:0, id:((world.clean && world.clean.id) || 0) + 1 };
+    }
+    function sweep(){
+      const c = world.clean, car = world.car, r = c.r;
+      for(let j = Math.max(0, Math.floor((car.y - r) / CELL)); j <= Math.min(c.ny - 1, Math.floor((car.y + r) / CELL)); j++)
+        for(let i = Math.max(0, Math.floor((car.x - r) / CELL)); i <= Math.min(c.nx - 1, Math.floor((car.x + r) / CELL)); i++){
+          const k = j * c.nx + i;
+          if(c.cells[k] === 1 && Math.hypot((i + 0.5) * CELL - car.x, (j + 0.5) * CELL - car.y) < r){ c.cells[k] = 2; c.done++; }
+        }
+      c.rate = Math.floor(c.done / c.total * 100);
     }
 
     const inRect = (x, y, r, w) => { const cx = clamp(x, w.x, w.x + w.w), cy = clamp(y, w.y, w.y + w.h); return (x - cx) ** 2 + (y - cy) ** 2 < r * r; };
@@ -285,8 +308,17 @@
         const name = key === 'led' ? '植物ライト（LED）' : NAMES[key];
         return `${c.t}秒（${panel.hour}時）のとき${env}、${name}が${VERBS[key][c.expect[key] ? 1 : 0]}いたよ`;
       }
-      const env = `${panel.light < 30 ? '暗い' : '明るい'}・${panel.pir ? '人がいる' : 'だれもいない'}・${panel.temp}℃`;
-      return `${c.t}秒のとき（${env}）、${NAMES[key]}が${VERBS[key][c.expect[key] ? 1 : 0]}いたよ`;
+      // その課題に関係するセンサーの値だけを出す（course.env。なければ 明るさ・人・温度）
+      const ENV = {
+        light:() => panel.light < 30 ? '暗い' : '明るい', pir:() => panel.pir ? '人がいる' : 'だれもいない', temp:() => `${Math.round(panel.temp)}℃`,
+        distance:() => `きょり ${panel.distance}cm`, moisture:() => `水分 ${Math.round(panel.moisture)}`, hour:() => `${panel.hour}時`,
+        button_red:() => panel.button_red ? '赤ボタン ON' : '赤ボタン OFF', button_blue:() => panel.button_blue ? '青ボタン ON' : '青ボタン OFF',
+      };
+      const co = world.course, env = (co.env || ['light', 'pir', 'temp']).map(k => ENV[k]()).join('・');
+      const head = `${c.t}秒のとき（${env}）、${(co.names || {})[key] || NAMES[key]}が`;
+      if(key === 'sig') return `${head}「${SIGNAL[out.sig]}」だったよ（正しくは「${SIGNAL[c.expect.sig]}」）`;
+      if(key === 'count') return `${head} ${out.count} だったよ（正しくは ${c.expect.count}）`;
+      return `${head}${((co.verbs || {})[key] || VERBS[key])[c.expect[key] ? 1 : 0]}いたよ`;
     }
     // 土の水分：時間がたつと へり（dry／秒）、ポンプが動くと ふえる（soil.pump／秒）。少なすぎ・多すぎは失敗
     function runSoil(h){
@@ -296,13 +328,28 @@
       if(panel.moisture < so.min) fail(`${when}に、土の水分が ${Math.round(panel.moisture)} まで へって、植物が しおれちゃった…`);
       else if(panel.moisture > so.max) fail(`${when}に、土の水分が ${Math.round(panel.moisture)} に！ 水の やりすぎで 根が くさっちゃうよ`);
     }
+    // 冷とう庫：ほうっておくと温度が上がり（warm／秒）、冷やすと下がる（cool／秒）
+    function runCooler(h){
+      const co = world.course.script.cooler; if(!co) return;
+      panel.temp = clamp(panel.temp + (panel.warm - (out.fan ? co.cool : 0)) * h, -40, 40);
+      const when = `${Math.floor(world.simTime)}秒に、温度が ${Math.round(panel.temp)}℃ `;
+      if(panel.temp > co.max) fail(when + 'まで 上がって、アイスが とけちゃった…');
+      else if(panel.temp < co.min) fail(when + 'まで 下がったよ。冷やしすぎは 電気の むだづかい！');
+    }
+    // おふろ：お湯を出している間、水面が上がって センサーまでの きょり（level）が へる（rate cm／秒）。min より近いと あふれる
+    function runBath(h){
+      const b = world.course.script.bath; if(!b) return;
+      if(out.pump) level = Math.max(0, level - b.rate * h);
+      panel.distance = Math.round(level);
+      if(level < b.min) fail(`${Math.floor(world.simTime)}秒に、水面まで ${panel.distance}cm に！ お湯が あふれちゃった…`);
+    }
     function runScript(h){
       const sc = world.course.script, t = world.simTime;
       applyScript(t);
-      runSoil(h);
+      runSoil(h); runCooler(h); runBath(h);
       sc.checks.forEach((c, i) => {
         if(world.checks[i] || c.t > t || world.failed) return;
-        const bad = Object.keys(c.expect).find(k => !!out[k] !== c.expect[k]);
+        const bad = Object.keys(c.expect).find(k => (typeof c.expect[k] === 'boolean' ? !!out[k] : out[k]) !== c.expect[k]);
         if(bad) fail(checkMessage(c, bad)); else world.checks[i] = true;
       });
       if(!world.failed && t >= sc.end && world.checks.every(Boolean)) clear();
@@ -336,6 +383,11 @@
     function progress(){
       if(world.cleared || world.failed || !world.active) return;
       const c = world.course, car = world.car;
+      if(c.clean){
+        sweep();
+        if(world.clean.rate >= c.clean.need) return clear();
+        if(world.simTime >= c.clean.limit) return fail(`${c.clean.limit}秒で バッテリー切れ！ きれいに できた床は ${world.clean.rate}%（目標 ${c.clean.need}%）`);
+      }
       if(c.lap){
         const ang = Math.atan2(car.y - c.lap.cy, car.x - c.lap.cx);
         let d = ang - lapPrev; lapPrev = ang;
@@ -397,7 +449,7 @@
       // いまのセンサーの値（ランナーとグラフが読む）
       sensors(){
         advance(performance.now());
-        return { light, distance, temp:panel.temp, pir:panel.pir, button_red:panel.button_red, button_blue:panel.button_blue,
+        return { light, distance, temp:Math.round(panel.temp), pir:panel.pir, count:out.count, button_red:panel.button_red, button_blue:panel.button_blue,
                  moisture:Math.round(panel.moisture), hour:panel.hour,
                  timer: running ? Math.round((performance.now() - timer0) / 100) / 10 : 0 };
       },
@@ -457,6 +509,9 @@
         case 'fan':    out.fan = a.value; break;
         case 'buzzer': out.buzzer = a.value; if(opts.onBuzzer) opts.onBuzzer(a.value); break;
         case 'pump':   out.pump = a.value; break;
+        case 'door':   out.door = a.value; break;
+        case 'signal': out.sig = a.value; break;
+        case 'count':  out.count = a.op === 'reset' ? 0 : out.count + (a.op === 'up' ? 1 : -1); break;
         case 'show': {
           const v = evalExpr(a.expr, w.sensors());
           out.display = typeof v === 'boolean' ? (v ? 'はい' : 'いいえ') : String(v);
@@ -478,6 +533,9 @@
       const my = ++token; running = true; w.setRunning(true);
       try { await Promise.all(program.threads.map(t => list(t.actions, my))); }
       catch(e){ console.error(e); }
+      // へやのテストは台本の最後まで続くので、プログラムが先に終わっても 出力（ブザーなど）はそのままにして待つ
+      if(token === my && w.isRoom() && w.active && opts.highlight) opts.highlight(null);
+      while(token === my && w.isRoom() && w.active) await sleep(30);
       if(token === my) finish(true);
     }
     function finish(natural){

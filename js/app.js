@@ -65,7 +65,7 @@
       setTimeout(() => {
         if(world.cleared || world.failed || world.isRoom() || demo) return;
         world.endSession(); setRunningUI(false);
-        failed('プログラムが おわったけど、ゴールまで 行けなかったよ');
+        failed(world.course.clean ? `プログラムが おわったけど、床は ${world.clean.rate}% しか きれいに なって いないよ` : 'プログラムが おわったけど、ゴールまで 行けなかったよ');
       }, 600);
     },
   });
@@ -80,6 +80,7 @@
     const st = STAGES[cur], cleared = LS.get('vp-cleared', {});
     track('stage_clear', st.id);
     cleared[st.id] = true; LS.set('vp-cleared', cleared); updateProgress();
+    VPLog.clear(st.id, runJson, world.isRoom() ? null : Math.round(world.simTime * 10) / 10);
     status('🎉 クリア！', 'ok');
     showResult(true, 'クリア！');
     setTimeout(() => showClear(st), 1300);
@@ -91,9 +92,10 @@
   };
   // 失敗したときは、すぐにモーダルを出さない。仮想空間（走った跡・秒数の札・止まった場所）はそのまま残し、
   // 下の結果バーから「くわしく（ヒント）」「もう一度」を選べるようにする（何秒でどこまで行ったかをふりかえれる）
-  let lastReason = '';
+  let lastReason = '', runJson = null;      // runJson：いま実行しているプログラム（学びの記録に残す）
   function failed(reason){
     track('stage_fail', STAGES[cur].id);
+    VPLog.fail(STAGES[cur].id, runJson, reason);
     lastReason = reason;
     status('😢 ' + reason, 'err');
     showResult(false, reason);
@@ -143,6 +145,8 @@
   // ---------- 目安（きじゅんの値） ----------
   const SENSE = { light:['💡', '明るさ', '', 0, 100], distance:['📏', 'きょり', 'cm', 0, 100], temp:['🌡️', '温度', '℃', 0, 40],
                   moisture:['💧', '土の水分', '', 0, 100], hour:['🕐', '時刻', '時', 0, 23] };
+  // 温度の目もりは、火災や冷とう庫の課題で はんいを かえる
+  const range = s => s === 'temp' && world.course.tempRange || [SENSE[s][3], SENSE[s][4]];
   const ruleText = r => {
     if(r.text) return r.text;
     const [icon, name, u] = SENSE[r.s];
@@ -152,7 +156,7 @@
   const ruleShort = r => {
     if(r.text) return r.short || r.text;
     const [icon, name, u] = SENSE[r.s];
-    return r.s === 'temp' ? `${icon} ${name} ${r.v}${u}以上＝${r.hi}` : `${icon} ${name} ${r.v}${u}より小さい＝${r.lo}`;
+    return r.s === 'temp' || r.up ? `${icon} ${name} ${r.v}${u}以上＝${r.hi}` : `${icon} ${name} ${r.v}${u}より小さい＝${r.lo}`;
   };
   // いまの値が、このステージの目安で「暗い」「近い」…のどれに あたるか
   function stateWord(key, v){
@@ -164,6 +168,7 @@
   // センサー欄の小さな説明（だいたい どのくらいの値になるか）
   function markText(key){
     const c = world.course, car = !world.isRoom();
+    if(c.marks) return c.marks[key] || '';                  // 7章からは、課題ごとの説明
     if(key === 'distance') return car ? '1マス ＝ 30cm。前に何もないときは 100' : '';
     if(key === 'light') return car ? '白い床・芝生 85〜95くらい、黒い線 10くらい'
       : c.plant ? '晴れの昼 85・朝夕 50・くもりの昼 20くらい・夜 8' : '明るい部屋 80くらい・暗い部屋 10〜15';
@@ -176,7 +181,7 @@
     const st = STAGES[cur];
     $('rule').innerHTML = st.rule.length ? '📐 目安：' + st.rule.filter(r => !r.limit).map(r => `<span>${ruleShort(r)}</span>`).join('') : '';
     document.querySelectorAll('.sensor .ticks').forEach(el => {
-      const [, , , lo, hi] = SENSE[el.dataset.s];
+      const [lo, hi] = range(el.dataset.s);
       el.innerHTML = st.rule.filter(r => r.s === el.dataset.s)
         .map(r => `<i style="left:${(r.v - lo) / (hi - lo) * 100}%"><b>${r.v}</b></i>`).join('');
     });
@@ -212,14 +217,28 @@
 
   function showStageList(){
     const cleared = LS.get('vp-cleared', {});
-    const html = `<h3>ステージを えらぼう</h3><div class="sub">上から じゅんばんに むずかしく なるよ</div><div class="chapters">`
-      + CHAPTERS.map(ch => `<div class="chapter"><h4>${ch.n}章　${ch.title}<small>${ch.note}</small></h4><div class="stage-grid">`
-        + STAGES.map((s, i) => [s, i]).filter(([s]) => s.ch === ch.n).map(([s, i]) =>
-          `<button class="stage-card ${i === cur ? 'cur' : ''}" data-i="${i}">${cleared[s.id] ? '<span class="done">クリア</span>' : ''}`
-          + `<span class="sid">${s.id}</span><span class="ttl">${s.title}</span><span class="stars">${starText(s.stars)}</span></button>`).join('')
-        + '</div></div>').join('') + '</div>';
+    const LEVEL = ['', 'はじめの一歩', 'なれてきたら', '考えて作ろう', 'くふうが必要', '名人に ちょうせん'];
+    // 章ごと／難しさごと に まとめて見せる（えらんだ見方は おぼえておく）
+    const groups = mode => mode === 'star'
+      ? [1, 2, 3, 4, 5].map(n => ({ head:`<span class="stars">${starText(n)}</span>`, note:LEVEL[n], has:s => s.stars === n }))
+      : CHAPTERS.map(ch => ({ head:`${ch.n}章　${ch.title}`, note:ch.note, has:s => s.ch === ch.n }));
+    const list = mode => groups(mode).map(gr => {
+      const ss = STAGES.map((s, i) => [s, i]).filter(([s]) => gr.has(s)), n = ss.filter(([s]) => cleared[s.id]).length;
+      return `<div class="chapter"><h4>${gr.head}<small>${gr.note}</small><span class="count${n === ss.length ? ' all' : ''}">${n === ss.length ? '🎉 ' : ''}${n} / ${ss.length}</span></h4><div class="stage-grid">`
+        + ss.map(([s, i]) => `<button class="stage-card ${i === cur ? 'cur' : ''} ${cleared[s.id] ? 'ok' : ''}" data-i="${i}">${cleared[s.id] ? '<span class="done">クリア</span>' : ''}`
+          + `<span class="sid">${s.id}</span><span class="ttl">${s.title}</span><span class="stars">${starText(s.stars)}</span></button>`).join('') + '</div></div>';
+    }).join('');
+    const html = `<div class="list-head"><h3>ステージを えらぼう</h3><div class="seg"><button data-m="ch">📚 章ごと</button><button data-m="star">⭐ 難しさごと</button></div></div><div class="chapters"></div>`;
     return modal({ html, wide:true, buttons:[{ label:'とじる', value:'cancel' }], onOpen(box, close){
-      box.querySelectorAll('.stage-card').forEach(b => { b.onclick = () => close(+b.dataset.i); });
+      const show = mode => {
+        LS.set('vp-list', mode);
+        box.querySelectorAll('.seg button').forEach(b => { b.classList.toggle('on', b.dataset.m === mode); b.setAttribute('aria-pressed', b.dataset.m === mode); });
+        box.querySelector('.chapters').innerHTML = list(mode);
+        box.querySelectorAll('.stage-card').forEach(b => { b.onclick = () => close(+b.dataset.i); });
+        const c = box.querySelector('.stage-card.cur'); if(c) c.scrollIntoView({ block:'center' });   // いまの ステージが 見えるところまで
+      };
+      box.querySelectorAll('.seg button').forEach(b => { b.onclick = () => show(b.dataset.m); });
+      show(LS.get('vp-list', 'ch') === 'star' ? 'star' : 'ch');
     }}).then(r => { if(typeof r === 'number') openStage(r, true); });
   }
 
@@ -227,10 +246,15 @@
     const hasNext = cur + 1 < STAGES.length;
     const html = `<div class="result"><div class="avatar">${Chappy2D.svg('happy', 'wave')}</div><div class="sub">ステージ ${st.id}　${st.title}</div>`
       + `<h3>クリア！ 🎉</h3><div class="big-stars">${starText(st.stars)}</div>`
-      + `<p>${hasNext ? 'やったね！ つぎの ステージに ちょうせんしよう！' : 'ぜんぶの ステージを クリアしたよ！ きみは 計測と制御の 名人だ！'}</p></div>`;
+      + `<p>${hasNext ? 'やったね！ つぎの ステージに ちょうせんしよう！' : 'ぜんぶの ステージを クリアしたよ！ きみは 計測と制御の 名人だ！'}</p></div>`
+      + '<label class="memo">📝 くふうした こと・気づいた こと<small>書いておくと 学習レポートに のるよ（書かなくても OK）</small><textarea rows="2"></textarea></label>';
     const buttons = [{ label:'👀 ふりかえる', value:'look' }, { label:'もう一度', value:'retry' }, { label:'ステージ一覧', value:'list' }];
     if(hasNext) buttons.push({ label:'つぎのステージへ ▶', value:'next', cls:'primary' });
-    return modal({ html, buttons }).then(r => {
+    return modal({ html, buttons, onOpen(box){
+      const memo = box.querySelector('.memo textarea');
+      memo.value = VPLog.get(st.id).memo || '';
+      memo.oninput = () => VPLog.memo(st.id, memo.value.trim());
+    } }).then(r => {
       if(r === 'next') openStage(cur + 1, true);
       else if(r === 'list') showStageList();
       else if(r === 'retry') restartStage();
@@ -319,14 +343,14 @@
   function playDemo(){
     const st = STAGES[cur];
     world.endSession(); runner.stop();
-    demo = true; setDemoUI(true); hideResult();
+    demo = true; setDemoUI(true); hideResult(); VPLog.demo(st.id);
     try { audio = audio || new AudioContext(); audio.resume(); } catch(e){}
     world.restart(st.random ? (st.demoSeed || 1) : undefined);
     if(view) view.resetFx();
     lastWatch = ''; if(view) view.setSegmentLabels(false);   // お手本では秒数のラベルを出さない（答えになってしまうので）
     world.startSession(); runner.start(st.solution);
     setRunningUI(true); status('🎬 お手本を再生中…');
-    clearTimeout(demoTimer); demoTimer = setTimeout(() => { if(demo) endDemo(true); }, 60000);
+    clearTimeout(demoTimer); demoTimer = setTimeout(() => { if(demo) endDemo(true); }, world.course.clean ? world.course.clean.limit * 1000 : 60000);
   }
   function endDemo(skipped){
     if(!demo) return;
@@ -340,7 +364,7 @@
   }
   function setDemoUI(on){
     $('demoCover').classList.toggle('on', on); $('demoLabel').classList.toggle('on', on);
-    ['runBtn', 'stopBtn', 'resetBtn', 'stageBtn', 'demoBtn', 'talkBtn', 'saveBtn', 'loadBtn', 'answerBtn', 'keyBtn'].forEach(id => { $(id).disabled = on; });
+    ['runBtn', 'stopBtn', 'resetBtn', 'stageBtn', 'demoBtn', 'talkBtn', 'saveBtn', 'loadBtn', 'reportBtn', 'answerBtn', 'keyBtn'].forEach(id => { $(id).disabled = on; });
   }
   function setRunningUI(on){ $('sensorCard').classList.toggle('panel-locked', on && world.isRoom()); }
 
@@ -357,7 +381,8 @@
     world.endSession(); runner.stop();
     world.restart(STAGES[cur].random ? newSeed() : undefined);   // 毎回はじめから。🎲のステージは並びもかわる
     if(view) view.resetFx();
-    lastWatch = ''; if(view) view.setSegmentLabels(true);
+    lastWatch = ''; if(view) view.setSegmentLabels(!world.course.clean);
+    runJson = Blockly.serialization.workspaces.save(ws); VPLog.run(STAGES[cur].id);
     world.startSession(); runner.start(prog);
     hideResult(); setRunningUI(true); status('実行中…', 'ok');
   }
@@ -400,8 +425,18 @@
     $('missionTitle').innerHTML = `${st.id}　${st.title}<span class="stars">${starText(st.stars)}</span>`;
     $('mission').textContent = st.mission;
     const room = world.isRoom();
-    document.querySelectorAll('.views .carview').forEach(b => { b.disabled = room; });
-    document.querySelectorAll('.plant-only').forEach(el => { el.hidden = !world.course.plant; });
+    document.querySelectorAll('.views .carview').forEach(b => { b.hidden = room; });
+    // その課題で使う センサーと出力だけを出す（ロボットカーは、ボタンなども ためせるように そのまま）
+    const c = world.course, env = courseEnv(), uses = k => env.includes(k);
+    $('rMoist').closest('.sensor').hidden = !uses('moisture'); $('rHour').closest('.sensor').hidden = !uses('hour');
+    [['sDist', 'distance'], ['sLight', 'light'], ['sTemp', 'temp'], ['bPir', 'pir'], ['bRed', 'button_red'], ['bBlue', 'button_blue']].forEach(([id, k]) => { $(id).hidden = room && !uses(k); });
+    $('oMot').hidden = room; $('oPump').hidden = !(c.plant || (c.names && c.names.pump));
+    const short = (k, d) => ((c.names || {})[k] || d).replace(/（.*）/, '');
+    [['oLed', 'led', 'LED'], ['oFan', 'fan', 'ファン'], ['oPump', 'pump', 'ポンプ'], ['oBuz', 'buzzer', 'ブザー'], ['o_door', 'door', 'ドア'], ['o_sig', 'sig', '信号']]
+      .forEach(([id, k, d]) => { $(id).querySelector('.n').textContent = short(k, d); });
+    hist.length = 0; setSeries();
+    [$('rTemp').min, $('rTemp').max] = range('temp');
+    ['door', 'sig', 'count'].forEach(k => { $('o_' + k).hidden = !(c.outs && c.outs.includes(k)); });
     ['sDist', 'sLight'].forEach(id => {
       $(id).classList.toggle('auto', !room);
       $(id).querySelector('.note').textContent = room ? '' : 'コースから自動で測っています';
@@ -409,6 +444,7 @@
     renderRules();
     updateProgress();
   }
+  const courseEnv = () => { const c = world.course; return c.env || (c.plant ? ['light', 'temp', 'moisture', 'hour'] : c.room ? ['light', 'temp', 'pir'] : ['distance', 'light']); };
   function updateProgress(){
     const cleared = LS.get('vp-cleared', {}), n = STAGES.filter(s => cleared[s.id]).length;
     $('progress').textContent = `クリア ${n} / ${STAGES.length}`;
@@ -426,8 +462,9 @@
   }
   function chipInfo(){
     const c = world.course;
-    const clock = c.plant ? `🕐 ${world.panel.hour}時　｜　` : '';
-    if(c.script) return clock + (world.active ? `テスト中 ${Math.min(c.script.end, world.simTime).toFixed(0)} / ${c.script.end}秒` : '▶ 実行すると テストが はじまるよ' + (c.plant ? '（1秒で1時間）' : ''));
+    const clock = c.script && c.script.clock != null ? `🕐 ${world.panel.hour}時　｜　` : '';
+    if(c.script) return clock + (world.active ? `テスト中 ${Math.min(c.script.end, world.simTime).toFixed(0)} / ${c.script.end}秒` : '▶ 実行すると テストが はじまるよ' + (c.script.clock != null ? '（1秒で1時間）' : ''));
+    if(c.clean) return `🧹 きれいな床 ${world.clean.rate}%（目標 ${c.clean.need}%）｜ 🔋 あと ${Math.max(0, Math.ceil(c.clean.limit - world.simTime))}秒`;
     if(c.lap) return `周回 ${world.laps} / ${c.lap.need || 1}`;
     if(c.checkpoints) return `チェックポイント ${world.cp} / ${c.checkpoints.length}`;
     if(world.stage.random) return '🎲 実行するたびに 場所がかわるよ';
@@ -448,7 +485,7 @@
   $('resultNext').onclick = () => openStage(cur + 1, true);
   $('answerBtn').onclick = () => showAnswer(STAGES[cur]);
   document.addEventListener('keydown', e => {          // Ctrl＋Shift＋K でもシークレットキーの画面をひらく
-    if(e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'k'){ e.preventDefault(); if(!openModal) openKey(); }
+    if(e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'k'){ e.preventDefault(); if(!openModal && !VPReport.isOpen()) openKey(); }
   });
   $('saveBtn').onclick = () => {
     LS.set('vp-save-' + STAGES[cur].id, Blockly.serialization.workspaces.save(ws));
@@ -461,6 +498,17 @@
             buttons:[{ label:'やめる', value:'cancel' }, { label:'読みこむ', value:'ok', cls:'primary' }] })
       .then(r => { if(r !== 'ok') return; loading = true; ws.clear(); Blockly.serialization.workspaces.load(data, ws); loading = false; saveWorkspace(); status('📂 読みこみました', 'ok'); });
   };
+
+  // 学習レポート（学びの記録をまとめて、印刷 →「PDFに保存」）
+  VPReport.init({ stages:STAGES, chapters:CHAPTERS, theme, modal, say, cleared:() => LS.get('vp-cleared', {}),
+    onOpen(){ if(world.active) stopRun(); clearTimeout(saveTimer); saveWorkspace(); setBig(false); } });
+  $('reportBtn').onclick = VPReport.open;
+
+  // せまい画面（タブレットなど）では、ミッションの欄を 3D の上に重ねず、すぐ上に出す
+  const narrow = matchMedia('(max-width:1180px)');
+  const placeHud = () => { const st = $('stage'), hud = $('hudTop'); st.classList.toggle('hud-out', narrow.matches); if(narrow.matches) st.before(hud); else st.prepend(hud); };
+  if(narrow.addEventListener) narrow.addEventListener('change', placeHud);
+  placeHud();
 
   // 視点と「大きく見る」
   if(view) view.onMode = m => document.querySelectorAll('.views [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === m));
@@ -485,17 +533,32 @@
   // ---------- 計測グラフ・表示の更新 ----------
   const gc = $('graph'), g = gc.getContext('2d'), hist = [], N = 300;
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const SERIES = [['distance', '--coral'], ['light', '--amber'], ['temp', '--blue'], ['moisture', '--teal']];
+  // [値, 色, 名前, ボタンなどの ON／OFF]
+  const SERIES = [['distance', '--coral', 'きょり'], ['light', '--amber', '明るさ'], ['temp', '--blue', '温度'], ['moisture', '--teal', '水分'],
+    ['pir', '--purple', '人', true], ['button_red', '--coral', '赤ボタン', true], ['button_blue', '--blue', '青ボタン', true]];
+  let series = [], axis = [0, 100], limits = [];
+  // グラフに出すのは、その課題で使うセンサーだけ。さかいめの値（目安）は点線で出す
+  function setSeries(){
+    const env = courseEnv(), tr = world.course.tempRange;
+    series = SERIES.filter(s => env.includes(s[0]));
+    axis = tr && !series.some(s => !s[3] && s[0] !== 'temp') ? tr : [0, 100];
+    limits = STAGES[cur].rule.filter(r => r.s).map(r => [r.v, (SERIES.find(s => s[0] === r.s) || [])[1]]).filter(l => l[1]);
+    $('legend').innerHTML = series.map(s => `<span><i style="background:var(${s[1]})"></i>${s[2]}</span>`).join('') + (limits.length ? '<span class="lim">┄ 目安</span>' : '');
+  }
   function drawGraph(){
     const dpr = window.devicePixelRatio || 1, w = gc.clientWidth, h = gc.clientHeight;
     if(gc.width !== w * dpr){ gc.width = w * dpr; gc.height = h * dpr; }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-    const pad = 22, y = v => h - 6 - (h - 12) * Math.max(0, Math.min(100, v)) / 100;
+    const pad = 22, y = v => h - 6 - (h - 12) * Math.max(0, Math.min(1, (v - axis[0]) / (axis[1] - axis[0])));
     g.strokeStyle = '#E3EAF2'; g.fillStyle = '#8A99AB'; g.font = '10px sans-serif'; g.lineWidth = 1;
-    [0, 50, 100].forEach(v => { g.beginPath(); g.moveTo(pad, y(v)); g.lineTo(w, y(v)); g.stroke(); g.fillText(v, 2, y(v) + 3); });
-    SERIES.forEach(([k, c]) => {
+    [axis[0], (axis[0] + axis[1]) / 2, axis[1]].forEach(v => { g.beginPath(); g.moveTo(pad, y(v)); g.lineTo(w, y(v)); g.stroke(); g.fillText(v, 2, y(v) + 3); });
+    g.setLineDash([4, 4]); limits.forEach(([v, c]) => { g.strokeStyle = css(c); g.globalAlpha = 0.55; g.beginPath(); g.moveTo(pad, y(v)); g.lineTo(w, y(v)); g.stroke(); }); g.setLineDash([]); g.globalAlpha = 1;
+    const onoff = series.filter(s => s[3]).length;
+    series.forEach(([k, c, , bit]) => {                      // ON／OFF は、ON の間だけ 高くなる線
+      const row = bit ? series.filter(s => s[3]).findIndex(s => s[0] === k) : 0, bh = (h - 12) / Math.max(2, onoff);
+      const at = v => bit ? h - 6 - bh * row - (v ? bh * 0.75 : 1) : y(v);
       g.strokeStyle = css(c); g.lineWidth = 2; g.beginPath();
-      hist.forEach((s, i) => { const x = pad + (w - pad) * i / (N - 1); i ? g.lineTo(x, y(s[k])) : g.moveTo(x, y(s[k])); });
+      hist.forEach((s, i) => { const x = pad + (w - pad) * i / (N - 1), py = at(s[k]); if(!i) g.moveTo(x, py); else { if(bit) g.lineTo(x, at(hist[i - 1][k])); g.lineTo(x, py); } });
       g.stroke();
     });
   }
@@ -510,11 +573,14 @@
     $('rDist').value = s.distance; $('rLight').value = s.light; $('rTemp').value = p.temp;
     $('vMoist').textContent = s.moisture + word('moisture', s.moisture);
     $('vHour').textContent = s.hour + ' 時・' + (s.hour >= 6 && s.hour < 18 ? '昼間' : '夜'); $('rMoist').value = s.moisture; $('rHour').value = s.hour;
-    $('bPir').classList.toggle('on', p.pir);
+    $('bPir').classList.toggle('on', p.pir); $('bRed').classList.toggle('on', p.button_red); $('bBlue').classList.toggle('on', p.button_blue);
     setOut('oLed', o.led, o.led ? '点灯' : '消');
     setOut('oFan', o.fan, o.fan ? '回転' : '止');
     setOut('oBuz', o.buzzer, o.buzzer ? '♪' : '－');
-    setOut('oPump', o.pump, o.pump ? '水やり' : '止');
+    setOut('oPump', o.pump, o.pump ? (world.course.plant ? '水やり' : '出ている') : '止');
+    setOut('o_door', o.door, o.door ? '開' : '閉');
+    setOut('o_sig', o.sig !== 'off', { green:'🟢 青', red:'🔴 赤', off:'消' }[o.sig]);
+    setOut('o_count', o.count !== 0, String(o.count));
     setOut('oMot', !!(o.l || o.r), Math.round(o.l) + ' / ' + Math.round(o.r));
     const t = chipText(); if($('chip').textContent !== t) $('chip').textContent = t;
   }, 100);
@@ -522,6 +588,7 @@
   // ---------- はじめ ----------
   loadWorkspace(STAGES[cur]);
   updateHud();
+  setTimeout(() => Blockly.svgResize(ws), 0);
   setTeacher(teacher);                                   // 同じタブで先生モードだったら、そのまま続ける
   showTalk(STAGES[cur]);
 })();

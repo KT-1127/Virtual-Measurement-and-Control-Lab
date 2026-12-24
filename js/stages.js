@@ -1,4 +1,4 @@
-/* ステージの一覧（6章・23ステージ。あとのステージほどむずかしい）
+/* ステージの一覧（10章・51ステージ。あとのステージほどむずかしい）
    - talk    : はじめにチャッピーが話すこと（説明のやりとり）
    - build   : コースを作る。rng はステージが random のとき、実行するたびにちがう並びを作るための乱数
    - solution: お手本の動き。画面にはプログラムを出さず、3D の動きだけを見せる
@@ -13,6 +13,7 @@
   const TURN = (dir, deg = 90) => ({ type:'turn', dir, deg });   // 「左／右に90°曲がる」ブロック
   const LED = on => ({ type:'led', value:on }), FAN = on => ({ type:'fan', value:on }), BUZ = on => ({ type:'buzzer', value:on });
   const PUMP = on => ({ type:'pump', value:on });
+  const DOOR = on => ({ type:'door', value:on }), SIG = c => ({ type:'signal', value:c }), COUNT = op => ({ type:'count', op });
   const FOREVER = (...a) => ({ type:'forever', actions:a });
   const REPEAT = (n, ...a) => ({ type:'repeat', times:n, actions:a });
   const UNTIL = (c, ...a) => ({ type:'until', condition:c, actions:a });
@@ -20,6 +21,7 @@
   const S = name => ({ k:'sensor', name }), N = v => ({ k:'num', v });
   const LT = (name, v) => ({ k:'cmp', op:'<', a:S(name), b:N(v) }), GE = (name, v) => ({ k:'cmp', op:'>=', a:S(name), b:N(v) });
   const EQ = (name, v) => ({ k:'cmp', op:'==', a:S(name), b:N(v) });
+  const NOT = a => ({ k:'not', a });
   const AND = (a, b) => ({ k:'and', a, b }), OR = (a, b) => ({ k:'or', a, b });
   const prog = (...actions) => ({ threads:[{ actions }] });
 
@@ -99,6 +101,41 @@
   // 植物の部屋（6章）：clock 時から 1秒で1時間すすむ。明るさは時刻と くもり（cloud）で決まる。
   // soil = 土の水分（start から dry／秒 でへり、ポンプで pump／秒 ふえる。min より少ない・max より多いと失敗）
   const plant = script => () => ({ room:true, plant:true, floor:P.plantFloor, walls:[], script:Object.assign({ plant:true, checks:[] }, script) });
+  // くらしの場面（7〜9章）：scene は 3D の場面（scenes.js）の名前。opt.env ＝ その課題に関係するセンサー
+  // はじめの値をそろえてから、台本（steps）で センサーの値を変え、checks の秒数に 出力が正しいか調べる
+  const life = (scene, opt, script) => () => noTemp(Object.assign({ room:true, scene, cam:{ ty:92, top:275 }, floor:g => SCENE_FLOOR[scene](g), walls:[] }, opt,
+    { script:Object.assign({}, script, { steps:[Object.assign({ light:80, temp:22, distance:100, pir:false, button_red:false, button_blue:false, moisture:20, cloud:1 }, script.steps[0]), ...script.steps.slice(1)] }) }));
+  const noTemp = c => { if(c.script.cooler) delete c.script.steps[0].temp; if(c.script.bath) delete c.script.steps[0].distance; return c; };   // 冷とう庫の温度・おふろの水面は 台本ではなく 計算で変わる
+  const C = (t, expect) => ({ t, expect });
+  const tiles = (a, b, line) => g => { for(let y = 0; y < 420; y += 60) for(let x = 0; x < 600; x += 60){ P.box(g, x, y, 60, 60, line); P.box(g, x + 1.5, y + 1.5, 57, 57, (x + y) / 60 % 2 ? a : b); } };
+  const boards = colors => g => { for(let y = 0, j = 0; y < 420; y += 30, j++) for(let x = -(j % 2) * 90, i = 0; x < 600; x += 180, i++) P.box(g, x + 1, y + 1, 178, 28, colors[(i + j) % colors.length]); };
+  const grass = seed => g => { P.mat(g, '#BFE3A5'); P.flowers(g, 10, 200, 580, 210, 34, seed); };
+  const road = g => { P.mat(g, '#BFE3A5'); P.box(g, 0, 150, 600, 200, '#E3E7EC'); P.box(g, 0, 178, 600, 144, '#5B6574'); g.strokeStyle = '#FFFFFF'; g.lineWidth = 4; g.setLineDash([24, 18]); g.beginPath(); g.moveTo(0, 250); g.lineTo(600, 250); g.stroke(); g.setLineDash([]); };
+  const kitchen = tiles('#F4EFE6', '#E7DECF', '#D3C8B6');
+  const SCENE_FLOOR = {
+    chime(g){ grass(3)(g); P.path(g, [[300, 420], [300, 90]], 110, '#E5D9C3'); },
+    tap:tiles('#EAF4F8', '#DCEBF2', '#C4D8E2'), noodle:kitchen, fridge:kitchen, fire:kitchen,
+    aircon:g => P.roomFloor(g), pet:g => P.roomFloor(g),
+    alarm:boards(['#C9A27C', '#D1AB86', '#C39A72']), corridor:boards(['#B98A5E', '#C29468', '#B08256']), toilet:tiles('#E9F3EE', '#D8E9E1', '#BFD4CA'),
+    curtain:boards(['#E3C79C', '#EACFA8', '#DDBF92']), bath:tiles('#DCEFF5', '#CCE5EE', '#AFCFDC'),
+    home:boards(['#E8D2AE', '#EED9B8', '#E2CAA3']), guard:boards(['#C9A27C', '#D1AB86', '#C39A72']), safe:tiles('#E3E8EE', '#D7DDE5', '#BCC6D1'),
+    heat(g){ P.mat(g, '#E9D3A6'); g.strokeStyle = '#FFFFFF'; g.lineWidth = 6; g.beginPath(); g.ellipse(300, 230, 250, 140, 0, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.ellipse(300, 230, 190, 95, 0, 0, Math.PI * 2); g.stroke(); },
+    river:grass(5),
+    security(g){ grass(3)(g); P.path(g, [[300, 420], [300, 90]], 110, '#E5D9C3'); },
+    laundry:tiles('#DCE3EA', '#D2DAE3', '#B8C3CF'),
+    parking(g){ P.mat(g, '#7A8493'); g.strokeStyle = '#FFFFFF'; g.lineWidth = 6; [210, 400].forEach(x => { g.beginPath(); g.moveTo(x, 40); g.lineTo(x, 330); g.stroke(); }); },
+    street:road,
+    freezer:tiles('#F4F7FA', '#E6ECF2', '#CBD5DF'),
+    shop(g){ P.mat(g, '#D9DEE5'); P.grid(g, '#C5CCD6'); P.path(g, [[300, 420], [300, 120]], 150, '#F0E4CF'); },
+    crossing(g){ road(g); P.crosswalk(g, 250, 178, 100, 144); },
+    railway(g){ P.mat(g, '#BFE3A5'); P.box(g, 230, 0, 140, 420, '#5B6574'); P.box(g, 234, 0, 4, 420, '#FFFFFF'); P.box(g, 362, 0, 4, 420, '#FFFFFF'); P.box(g, 0, 120, 600, 90, '#B9AFA2'); },
+    carpark(g){ P.mat(g, '#7A8493'); g.strokeStyle = '#FFFFFF'; g.lineWidth = 5; [150, 250, 350, 450].forEach(x => { g.beginPath(); g.moveTo(x, 50); g.lineTo(x, 190); g.stroke(); });
+      P.label(g, '入口', 70, 385, 26, '#FFFFFF'); P.label(g, '出口', 530, 385, 26, '#FFFFFF'); P.arrow(g, 70, 335, -Math.PI / 2, '#FFFFFF'); P.arrow(g, 530, 335, Math.PI / 2, '#FFFFFF'); },
+  };
+  // おそうじロボットの部屋・レストラン（10章）
+  const homeFloor = g => { boards(['#EAD2AC', '#F0DAB8', '#E5CBA2'])(g); P.box(g, 400, 220, 130, 110, '#CFE6F5', 16); P.startMark(g, 70, 350, 0); };
+  const SERVE = [[40, 352], [150, 352], [260, 350], [360, 345], [440, 328], [496, 292], [518, 240], [520, 180], [520, 120]];
+  const restaurantFloor = g => { tiles('#FBF3E4', '#F6EAD4', '#EBDCC0')(g); P.line(g, SERVE.flatMap((p, i) => i ? [0.25, 0.5, 0.75, 1].map(k => { const q = SERVE[i - 1]; return [q[0] + (p[0] - q[0]) * k, q[1] + (p[1] - q[1]) * k]; }) : [p]), 20); P.label(g, 'ちゅうぼう', 40, 310, 13, '#9A7B4F'); };
   const DAYTIME = AND(GE('hour', 6), LT('hour', 18));
 
   const CHAPTERS = [
@@ -108,6 +145,10 @@
     { n:4, title:'きょりセンサーで止まろう', note:'計測と制御' },
     { n:5, title:'明るさセンサーで走ろう', note:'ライントレース' },
     { n:6, title:'植物をそだてよう', note:'時刻・土の水分センサー' },
+    { n:7, title:'くらしを便利にしよう', note:'家の中の計測・制御' },
+    { n:8, title:'安全を守ろう', note:'災害・防犯の計測・制御' },
+    { n:9, title:'まち・お店ではたらくしくみ', note:'信号・ドア・カウント' },
+    { n:10, title:'はたらくロボット', note:'センサーの組み合わせ' },
   ];
 
   const STAGES = [
@@ -461,14 +502,361 @@
         IF(LT('moisture', 30), [PUMP(true)], [PUMP(false)]),
         IF(AND(LT('light', 30), DAYTIME), [LED(true)], [LED(false)]),
         IF(GE('temp', 30), [FAN(true)], [FAN(false)]))) },
+
+    // ===== 7章 くらしを便利に =====
+    { id:'7-1', ch:7, stars:1, title:'呼び出しチャイム',
+      mission:'赤ボタンが おされている間だけ、チャイム（ブザー）を鳴らそう',
+      talk:['ここは ぼくの おうちの げんかん。お客さんが 来るのに、チャイムが こわれちゃった！',
+            'げんかんの ボタンが「赤ボタン」、チャイムが「ブザー」だよ。',
+            'ボタンが おされている間だけ 鳴らそう。はなしたら 止めてね。'],
+      hint:'「もし 赤ボタン なら 鳴らす、そうでなければ 止める」を「ずっと」の中に 入れよう。',
+      build:life('chime', { env:['button_red'], names:{ buzzer:'チャイム' } }, { end:10.5,
+        steps:[{ t:0 }, { t:2, button_red:true }, { t:4.5, button_red:false }, { t:7, button_red:true }, { t:8.5, button_red:false }],
+        checks:[C(1.5, { buzzer:false }), C(3, { buzzer:true }), C(6, { buzzer:false }), C(8, { buzzer:true }), C(10, { buzzer:false })] }),
+      solution:prog(FOREVER(IF(S('button_red'), [BUZ(true)], [BUZ(false)]))) },
+
+    { id:'7-2', ch:7, stars:2, title:'手をかざすと出る水道',
+      mission:'手が 10cmより近い間だけ、水（ポンプ）を出そう',
+      talk:['手を 洗うとき、じゃ口に さわらなくても 水が 出たら べんりだよね。',
+            'じゃ口の「きょり」センサーが、手までの きょりを 測っているよ。水は「水やりポンプ」の ブロックで 出せるんだ。',
+            '近くを 通っただけで 出たら もったいない！ 10cmより 近いときだけ 出そう。'],
+      hint:'きょりが 10より 小さいときに ポンプを 動かし、そうでなければ 止めよう。',
+      build:life('tap', { env:['distance'], names:{ pump:'水道の水' }, verbs:{ pump:['出て', '止まって'] }, marks:{ distance:'じゃ口から 手までの きょり' } }, { end:12.5,
+        steps:[{ t:0, distance:60 }, { t:2.5, distance:6 }, { t:5, distance:25 }, { t:7.5, distance:4 }, { t:10, distance:60 }],
+        checks:[C(2, { pump:false }), C(4, { pump:true }), C(7, { pump:false }), C(9, { pump:true }), C(12, { pump:false })] }),
+      solution:prog(FOREVER(IF(LT('distance', 10), [PUMP(true)], [PUMP(false)]))) },
+
+    { id:'7-3', ch:7, stars:2, title:'カップめんタイマー',
+      mission:'赤ボタンが おされたら、3秒待ってから ブザーを1秒鳴らそう（2回 作るよ）',
+      talk:['おなかが すいた〜！ カップめんを 作ろう。',
+            'お湯を 入れて「赤ボタン」を おしたら、3秒後に ブザーで 教えてほしいな。（ほんとうは 3分だけど、3秒に ちぢめているよ）',
+            'ブザーは 1秒 鳴らして 止めてね。おかわりも するから、もう一度 おしても 動くように しよう！'],
+      hint:'「もし 赤ボタン なら」の中に、「3秒待つ → 鳴らす → 1秒待つ → 止める」を じゅんばんに 入れよう。',
+      build:life('noodle', { env:['button_red'] }, { end:14,
+        steps:[{ t:0 }, { t:2, button_red:true }, { t:2.8, button_red:false }, { t:8.5, button_red:true }, { t:9.3, button_red:false }],
+        checks:[C(1.5, { buzzer:false }), C(4, { buzzer:false }), C(5.5, { buzzer:true }), C(7, { buzzer:false }),
+                C(10.5, { buzzer:false }), C(12, { buzzer:true }), C(13.5, { buzzer:false })] }),
+      solution:prog(FOREVER(IF(S('button_red'), [WAIT(3), BUZ(true), WAIT(1), BUZ(false)]))) },
+
+    { id:'7-4', ch:7, stars:3, title:'エアコンの消し忘れ防止',
+      mission:'28℃以上で、人がいるときだけ エアコン（ファン）をつけよう',
+      talk:['あつい日は エアコンが うれしいね。でも、だれも いないのに ついていたら 電気が もったいない！',
+            'エアコンは「ファン」の ブロックで 動くよ。',
+            '「あつい」と「人がいる」が 両方 そろったときだけ つけよう。'],
+      hint:'「かつ」の 左右に、「温度 ≧ 28」と「人がいる」を 入れよう。',
+      build:life('aircon', { env:['temp', 'pir'], names:{ fan:'エアコン' }, verbs:{ fan:['ついて', '消えて'] } }, { end:14.5,
+        steps:[{ t:0, temp:24, pir:true }, { t:3, temp:31 }, { t:6, pir:false }, { t:9, temp:23 }, { t:11, temp:32, pir:true }],
+        checks:[C(2.5, { fan:false }), C(5.5, { fan:true }), C(8.5, { fan:false }), C(10.5, { fan:false }), C(14, { fan:true })] }),
+      solution:prog(FOREVER(IF(AND(GE('temp', 28), S('pir')), [FAN(true)], [FAN(false)]))) },
+
+    { id:'7-5', ch:7, stars:3, title:'目覚まし時計',
+      mission:'朝7時になったらブザーを鳴らし、青ボタンが おされるまで 鳴らしつづけよう（1秒で1時間すすむよ）',
+      talk:['むにゃむにゃ… ぼくは 朝が にがてなんだ。',
+            '7時に なったら ブザーで 起こして！ ねぼすけだから、8時を すぎても 鳴らしつづけてね。',
+            '起きたら「青ボタン」を おすから、そうしたら 止めてほしいな。'],
+      hint:'「時刻＝7 に なるまで くりかえす」（中は 空っぽで OK）→ 鳴らす →「青ボタンに なるまで くりかえす」→ 止める、の じゅんばんだよ。',
+      build:life('alarm', { env:['hour', 'button_blue'] }, { clock:4, end:9,
+        steps:[{ t:0 }, { t:5.5, button_blue:true }, { t:6.3, button_blue:false }],
+        checks:[C(2.5, { buzzer:false }), C(3.6, { buzzer:true }), C(5, { buzzer:true }), C(6.8, { buzzer:false }), C(8.5, { buzzer:false })] }),
+      solution:prog(UNTIL(EQ('hour', 7)), BUZ(true), UNTIL(S('button_blue')), BUZ(false)) },
+
+    { id:'7-6', ch:7, stars:3, title:'ろうかのライト',
+      mission:'人が来たら明かりをつけ、いなくなってから 3秒たったら 消そう',
+      talk:['夜の ろうかは まっくら。人が 来たら 明かりを つけたいな。',
+            'でも、いなくなって すぐに 消えると、まだ 歩いている とちゅうで まっくらに なっちゃう！',
+            'いなくなってから 3秒は つけておいて、それから 消してね。'],
+      hint:'明かりを つけたら、「人がいる ではない」に なるまで 待って、それから 3秒 待って 消そう。「ではない」は「はんだん」に あるよ。',
+      build:life('corridor', { env:['pir'], names:{ led:'ろうかの明かり' } }, { end:18.5,
+        steps:[{ t:0, light:10 }, { t:2, pir:true }, { t:4, pir:false }, { t:10, pir:true }, { t:14, pir:false }],
+        checks:[C(1.5, { led:false }), C(3, { led:true }), C(6, { led:true }), C(8.5, { led:false }), C(13.7, { led:true }), C(16, { led:true }), C(18.3, { led:false })] }),
+      solution:prog(FOREVER(IF(S('pir'), [LED(true), UNTIL(NOT(S('pir'))), WAIT(3), LED(false)]))) },
+
+    { id:'7-7', ch:7, stars:3, title:'トイレの換気せん',
+      mission:'人がいる間は 明かりとファンをつけよう。出たら 明かりはすぐ消し、ファンは 3秒後に止めよう',
+      talk:['トイレに 入ったら、明かりと 換気せん（ファン）が つくように しよう。',
+            '出たら 明かりは すぐに 消したいけど、換気せんは においが なくなるまで もう少し 回したいな。',
+            '「すぐ消す もの」と「3秒後に 止める もの」、じゅんばんを 考えてみてね。'],
+      hint:'人が いなくなるまで 待つ → 明かりを 消す → 3秒待つ → ファンを 止める、の じゅんばんだよ。',
+      build:life('toilet', { env:['pir'], names:{ fan:'換気せん（ファン）' } }, { end:18.5,
+        steps:[{ t:0, light:60 }, { t:2, pir:true }, { t:5, pir:false }, { t:11, pir:true }, { t:13, pir:false }],
+        checks:[C(1.5, { led:false, fan:false }), C(4, { led:true, fan:true }), C(6.5, { led:false, fan:true }), C(9.5, { led:false, fan:false }),
+                C(12, { led:true, fan:true }), C(14.5, { led:false, fan:true }), C(18, { led:false, fan:false })] }),
+      solution:prog(FOREVER(IF(S('pir'), [LED(true), FAN(true), UNTIL(NOT(S('pir'))), LED(false), WAIT(3), FAN(false)]))) },
+
+    { id:'7-8', ch:7, stars:4, title:'冷蔵庫の閉め忘れ',
+      mission:'冷蔵庫の中が 3秒間 明るいまま（ドアが開いたまま）なら ブザーを鳴らし、閉まったら止めよう',
+      talk:['冷蔵庫の 中は、ドアを 開けると 明るく、閉めると まっくらに なるよ。明るさセンサーで 開け閉めが わかるね。',
+            'ちょっと 開けて すぐ 閉めたときは、鳴らさなくて いいよ。',
+            '開いたら 3秒 待って、もう一度 明るさを 調べてみよう。まだ 明るかったら、閉め忘れだ！'],
+      hint:'「もし 明るさ ≧ 30 なら」の中に、「3秒待つ」と、もう1つの「もし 明るさ ≧ 30 なら 鳴らす、そうでなければ 止める」を 入れよう。',
+      build:life('fridge', { env:['light'], marks:{ light:'ドアが閉まっている 5くらい・開いている 80くらい' } }, { end:14.5,
+        steps:[{ t:0, light:5 }, { t:2, light:80 }, { t:3.5, light:5 }, { t:6.5, light:80 }, { t:11, light:5 }],
+        checks:[C(1, { buzzer:false }), C(3.3, { buzzer:false }), C(5.4, { buzzer:false }), C(8.5, { buzzer:false }), C(10.5, { buzzer:true }), C(14, { buzzer:false })] }),
+      solution:prog(FOREVER(IF(GE('light', 30), [WAIT(3), IF(GE('light', 30), [BUZ(true)], [BUZ(false)])], [BUZ(false)]))) },
+
+    { id:'7-9', ch:7, stars:3, title:'自動カーテン',
+      mission:'朝7時から、外が明るい間だけ カーテンを開けよう。暗くなったら閉めよう（1秒で1時間すすむよ）',
+      talk:['朝に なったら ひとりでに 開く カーテンって、すてきだよね！ カーテンは「ドア・しゃ断機」の ブロックで 動くよ。',
+            '夏は 朝6時でも もう 明るいけど、ぼくは まだ ねむいんだ。開けるのは 7時からに してね。',
+            '外が 暗いと、明かりの ついた へやの中が 外から 見えちゃう。夜や、大雨で まっくらに なったときは 閉めよう。'],
+      hint:'「かつ」の 左右に「時刻 ≧ 7」と「明るさ ≧ 30」を 入れよう。両方 そろったら 開ける、そうでなければ 閉める、だよ。',
+      build:life('curtain', { env:['light', 'hour'], outs:['door'], names:{ door:'カーテン' }, marks:{ light:'外の明るさ。昼 85・朝夕 50・大雨の昼 17くらい・夜 8', hour:'1秒で 1時間 すすむ' } }, { clock:4, end:17,
+        steps:[{ t:0 }, { t:9, cloud:0.2 }, { t:11, cloud:1 }],
+        checks:[C(1.5, { door:false }), C(2.6, { door:false }), C(4.5, { door:true }), C(8.5, { door:true }), C(10.2, { door:false }), C(12.5, { door:true }), C(15.5, { door:false })] }),
+      solution:prog(FOREVER(IF(AND(GE('hour', 7), GE('light', 30)), [DOOR(true)], [DOOR(false)]))) },
+
+    { id:'7-10', ch:7, stars:4, title:'おふろのお湯はり',
+      mission:'水面まで 20cmより近くなるまで お湯をためて、たまったら お湯を止めて ブザーで知らせよう。45℃以上の あついお湯が 出ている間は 止めてね',
+      talk:['おふろを わかそう！ お湯は「水やりポンプ」の ブロックで 出せるよ。',
+            '天井の「きょり」センサーが、水面までの きょりを 測っているんだ。お湯が たまるほど、きょりは 小さく なるよ。出しっぱなしだと あふれちゃう！',
+            '「温度」は じゃ口の お湯の 温度。ときどき 45℃ 以上の あつい お湯に なるから、やけどを しないように、その間は 止めてね。'],
+      hint:'お湯は「きょり ≧ 20」かつ「温度 ＜ 45」のときだけ 出そう。ブザーは「もし きょり ＜ 20 なら 鳴らす」。2つの「もし」を「ずっと」の中に ならべよう。',
+      build:life('bath', { env:['distance', 'temp'], names:{ pump:'お湯' }, verbs:{ pump:['出て', '止まって'] }, tempRange:[0, 60],
+        marks:{ distance:'センサーから 水面までの きょり。空っぽ 60・10より小さいと あふれる', temp:'じゃ口の お湯の 温度。ふつう 40℃くらい' } }, { end:15, bath:{ start:60, rate:6, min:10 },
+        steps:[{ t:0, temp:40 }, { t:3, temp:52 }, { t:5.5, temp:41 }],
+        checks:[C(2, { pump:true, buzzer:false }), C(4.5, { pump:false, buzzer:false }), C(7, { pump:true, buzzer:false }), C(11.5, { pump:false, buzzer:true }), C(14.5, { pump:false, buzzer:true })] }),
+      solution:prog(FOREVER(
+        IF(AND(GE('distance', 20), LT('temp', 45)), [PUMP(true)], [PUMP(false)]),
+        IF(LT('distance', 20), [BUZ(true)], [BUZ(false)]))) },
+
+    { id:'7-11', ch:7, stars:5, title:'まるごとスマートホーム',
+      mission:'カーテン・明かり・エアコン・目覚ましの 4つを 1つのプログラムで動かそう（1秒で1時間すすむよ）',
+      talk:['7章の しあげだよ！ おうちの ものを まるごと 自動に しよう。',
+            'カーテンは 明るい間だけ 開ける。明かり（LED）は「暗い」かつ「人がいる」ときだけ つける。',
+            'エアコン（ファン）は「28℃以上」かつ「人がいる」ときだけ。目覚まし（ブザー）は 朝7時台だけ 鳴らしてね。',
+            'いっぺんに 考えると たいへん！ 1つ 作ったら 実行して、できたら つぎを 足していこう。'],
+      hint:'「ずっと」の中に「もし〜なら／そうでなければ」を 4つ ならべよう。①明るさ ≧ 30 → カーテン　②明るさ ＜ 30 かつ 人がいる → 明かり　③温度 ≧ 28 かつ 人がいる → エアコン　④時刻 ＝ 7 → 目覚まし。',
+      build:life('home', { env:['light', 'pir', 'temp', 'hour'], outs:['door'], names:{ door:'カーテン', fan:'エアコン', buzzer:'目覚まし' }, verbs:{ fan:['ついて', '消えて'] },
+        marks:{ light:'外の明るさ。昼 85・朝夕 50・大雨の昼 17くらい・夜 8', temp:'ふつう 22〜26℃。昼は 32℃に なる', hour:'1秒で 1時間 すすむ' } }, { clock:6, end:18,
+        steps:[{ t:0, pir:true }, { t:4, pir:false }, { t:5, temp:32 }, { t:7, pir:true }, { t:9, cloud:0.2 }, { t:11, cloud:1, temp:26 }, { t:14, pir:false }, { t:16, pir:true }],
+        checks:[C(0.7, { door:true, led:false, fan:false, buzzer:false }), C(1.6, { buzzer:true, door:true }), C(2.6, { buzzer:false }), C(6.5, { door:true, led:false, fan:false }), C(8.5, { fan:true, door:true, led:false }),
+                C(10.5, { door:false, led:true, fan:true }), C(11.7, { door:true, led:false, fan:false }), C(13.6, { door:false, led:true }), C(15.6, { led:false, door:false }), C(17.6, { led:true, fan:false, buzzer:false })] }),
+      solution:prog(FOREVER(
+        IF(GE('light', 30), [DOOR(true)], [DOOR(false)]),
+        IF(AND(LT('light', 30), S('pir')), [LED(true)], [LED(false)]),
+        IF(AND(GE('temp', 28), S('pir')), [FAN(true)], [FAN(false)]),
+        IF(EQ('hour', 7), [BUZ(true)], [BUZ(false)]))) },
+
+    // ===== 8章 安全を守る =====
+    { id:'8-1', ch:8, stars:2, title:'火災報知器',
+      mission:'60℃以上になったら ブザーと明かり（LED）で知らせよう。下がったら 両方 止めよう',
+      talk:['火事は 早く 気づくことが だいじ！ 台所に 火災報知器を つけよう。',
+            '料理を していると、火事でなくても 少し あつくなるよ。そのときは 鳴らさないでね。',
+            '60℃ 以上に なったら、音（ブザー）と 光（LED）の 両方で 知らせよう！'],
+      hint:'「もし 温度 ≧ 60 なら」の中に、「ブザーを鳴らす」と「LEDをつける」の 2つを 入れよう。止めるほうも 2つだよ。',
+      build:life('fire', { env:['temp'], names:{ led:'警報ランプ（LED）' }, tempRange:[0, 100], marks:{ temp:'ふつう 24℃・料理中 40℃くらい' } }, { end:12,
+        steps:[{ t:0, temp:24 }, { t:3, temp:40 }, { t:5.5, temp:72 }, { t:9, temp:30 }],
+        checks:[C(2.5, { buzzer:false, led:false }), C(5, { buzzer:false, led:false }), C(8, { buzzer:true, led:true }), C(11.5, { buzzer:false, led:false })] }),
+      solution:prog(FOREVER(IF(GE('temp', 60), [BUZ(true), LED(true)], [BUZ(false), LED(false)]))) },
+
+    { id:'8-2', ch:8, stars:3, title:'熱中症アラート',
+      mission:'28℃以上で 注意ランプ（LED）、31℃以上なら ブザーも鳴らそう',
+      talk:['夏の 運動場は とっても あつい！ 熱中症に ならないように、アラートを 作ろう。',
+            '28℃ 以上で「注意」の ランプ。31℃ 以上は「きけん」だから、ランプと いっしょに ブザーも 鳴らしてね。',
+            'さかいめが 2つ あるよ。「もし」を 2つ 使って 考えてみよう！'],
+      hint:'ランプの「もし 温度 ≧ 28」と、ブザーの「もし 温度 ≧ 31」を べつべつに 作って、「ずっと」の中に ならべよう。',
+      build:life('heat', { env:['temp'], names:{ led:'注意ランプ（LED）' } }, { end:12.5,
+        steps:[{ t:0, temp:24 }, { t:2.5, temp:29 }, { t:5, temp:33 }, { t:7.5, temp:30 }, { t:10, temp:25 }],
+        checks:[C(2, { led:false, buzzer:false }), C(4.5, { led:true, buzzer:false }), C(7, { led:true, buzzer:true }), C(9.5, { led:true, buzzer:false }), C(12, { led:false, buzzer:false })] }),
+      solution:prog(FOREVER(IF(GE('temp', 28), [LED(true)], [LED(false)]), IF(GE('temp', 31), [BUZ(true)], [BUZ(false)]))) },
+
+    { id:'8-3', ch:8, stars:3, title:'川の増水アラート',
+      mission:'水面まで 50cmより近いと 注意ランプ（LED）、20cmより近いと ブザーとはい水ポンプも動かそう',
+      talk:['大雨が ふると、川の 水が ふえて あぶないんだ。',
+            '橋の上の「きょり」センサーが、水面までの きょりを 測っているよ。水が ふえると、きょりは 小さく なるね。',
+            '50cmより 近いと「注意」の ランプ。20cmより 近いと「きけん」！ ブザーを 鳴らして、ポンプで 水を くみ出そう。'],
+      hint:'「もし きょり ＜ 50」で ランプ、「もし きょり ＜ 20」で ブザーと ポンプ。2つの「もし」を ならべよう。',
+      build:life('river', { env:['distance'], names:{ led:'注意ランプ（LED）', pump:'はい水ポンプ' }, marks:{ distance:'センサーから 水面までの きょり。水がふえると 小さくなる' } }, { end:12.5,
+        steps:[{ t:0, distance:85 }, { t:2.5, distance:42 }, { t:5, distance:14 }, { t:7.5, distance:35 }, { t:10, distance:75 }],
+        checks:[C(2, { led:false, buzzer:false, pump:false }), C(4.5, { led:true, buzzer:false, pump:false }), C(7, { led:true, buzzer:true, pump:true }),
+                C(9.5, { led:true, buzzer:false, pump:false }), C(12, { led:false, buzzer:false, pump:false })] }),
+      solution:prog(FOREVER(IF(LT('distance', 50), [LED(true)], [LED(false)]), IF(LT('distance', 20), [BUZ(true), PUMP(true)], [BUZ(false), PUMP(false)]))) },
+
+    { id:'8-4', ch:8, stars:3, title:'ペットの見守り',
+      mission:'人がいなくて、28℃以上の部屋のときだけ ファンを回そう',
+      talk:['おるすばんの ペットは、あつくても 自分で まどを 開けられないんだ。',
+            '人が いるときは、人が すずしく してくれるから だいじょうぶ。',
+            'だから「人が いない」かつ「あつい」ときに、ファンを 回してあげよう！'],
+      hint:'「人がいる」に「ではない」を つけると、「人がいない」に なるよ。それと「温度 ≧ 28」を「かつ」で つなごう。',
+      build:life('pet', { env:['pir', 'temp'] }, { end:14.5,
+        steps:[{ t:0, temp:24 }, { t:3, temp:31 }, { t:6, pir:true }, { t:9, temp:25, pir:false }, { t:11.5, temp:30 }],
+        checks:[C(2.5, { fan:false }), C(5.5, { fan:true }), C(8.5, { fan:false }), C(11, { fan:false }), C(14, { fan:true })] }),
+      solution:prog(FOREVER(IF(AND(NOT(S('pir')), GE('temp', 28)), [FAN(true)], [FAN(false)]))) },
+
+    { id:'8-5', ch:8, stars:4, title:'夜の防犯ブザー',
+      mission:'夜22時〜朝5時になる前に 人が来たときだけ ブザーを鳴らそう（1秒で1時間すすむよ）',
+      talk:['夜おそくに、あやしい 人が 来たら こわいよね。おうちに 防犯ブザーを つけよう。',
+            'でも、ゆうがたに お友だちが 来たときに 鳴ったら びっくりしちゃう。鳴らすのは 22時から 朝5時に なる前までだよ。',
+            '夜中の 0時で 時刻は 0に もどるよ。「22時 以上」と「5時より 前」、つなぐのは「かつ」？「または」？'],
+      hint:'「時刻 ≧ 22 または 時刻 ＜ 5」が 夜。それと「人がいる」を「かつ」で つなごう。',
+      build:life('security', { env:['hour', 'pir'], names:{ buzzer:'防犯ブザー' } }, { clock:18, end:14,
+        steps:[{ t:0 }, { t:1.2, pir:true }, { t:2.8, pir:false }, { t:5, pir:true }, { t:6.5, pir:false }, { t:9, pir:true }, { t:10.6, pir:false }, { t:12, pir:true }],
+        checks:[C(2.5, { buzzer:false }), C(5.7, { buzzer:true }), C(8, { buzzer:false }), C(10, { buzzer:true }), C(11.5, { buzzer:false }), C(13, { buzzer:false })] }),
+      solution:prog(FOREVER(IF(AND(S('pir'), OR(GE('hour', 22), LT('hour', 5))), [BUZ(true)], [BUZ(false)]))) },
+
+    { id:'8-6', ch:8, stars:5, title:'おるすばん警備システム',
+      mission:'青ボタンで「見はり」を 入れたり切ったりしよう。見はり中に 人が来たら、青ボタンが おされるまで ブザーと明かり（LED）を つづけよう',
+      talk:['ぼくが るすの間、たからものを 守る システムを 作ろう！ でかける ときに 青ボタンで「見はり」を 入れて、帰ったら もう一度 おして 切るよ。',
+            '見はり中か どうかは「カウント」で おぼえられるよ。0 なら 切れている、1 なら 見はり中、と きめよう。',
+            'どろぼうが かくれても、警報は 止めちゃ だめ！ ぼくが 青ボタンを おすまで つづけてね。',
+            'おうちに いるときは、人が いても 鳴らさないように しよう。'],
+      hint:'「もし 青ボタン なら」の中で、カウントが 0 なら 1 ふやす、そうでなければ 0 にして ブザーと 明かりを 止める。そのあと ボタンが はなれるまで 待とう。もう1つの「もし」は「カウント ＝ 1 かつ 人がいる」で 警報 ON。止める ブロックは そこには 入れないよ。',
+      build:life('guard', { env:['button_blue', 'pir'], outs:['count'], names:{ led:'警報ランプ（LED）', buzzer:'警報ブザー' } }, { end:22,
+        steps:[{ t:0 }, { t:1, pir:true }, { t:3, pir:false }, { t:4, button_blue:true }, { t:4.8, button_blue:false }, { t:7, pir:true }, { t:8.5, pir:false },
+               { t:12, button_blue:true }, { t:12.8, button_blue:false }, { t:14, pir:true }, { t:16, pir:false }, { t:17, button_blue:true }, { t:17.8, button_blue:false }, { t:19.5, pir:true }, { t:20.2, pir:false }],
+        checks:[C(2.5, { buzzer:false, led:false }), C(6, { buzzer:false, led:false }), C(8, { buzzer:true, led:true }), C(11, { buzzer:true, led:true }), C(13.4, { buzzer:false, led:false }),
+                C(15.5, { buzzer:false, led:false }), C(18.7, { buzzer:false, led:false }), C(21.5, { buzzer:true, led:true })] }),
+      solution:prog(FOREVER(
+        IF(S('button_blue'), [IF(EQ('count', 0), [COUNT('up')], [COUNT('reset'), BUZ(false), LED(false)]), UNTIL(NOT(S('button_blue')))]),
+        IF(AND(EQ('count', 1), S('pir')), [BUZ(true), LED(true)]))) },
+
+    // ===== 9章 まち・お店 =====
+    { id:'9-1', ch:9, stars:2, title:'洗たく物の雨センサー',
+      mission:'水分が 50以上（雨でぬれた）になったら ブザーを鳴らし、かわいたら止めよう',
+      talk:['いい天気だから せんたく物を ほしたよ。でも、急に 雨が ふってきたら たいへん！',
+            'ベランダに「土の水分」センサーを おいたよ。じつは このセンサー、雨の 水も 測れるんだ。',
+            '水分が 50 以上に なったら 雨！ ブザーで 教えてね。'],
+      hint:'「もし 土の水分 ≧ 50 なら 鳴らす、そうでなければ 止める」だよ。',
+      build:life('laundry', { env:['moisture'], marks:{ moisture:'かわいている 5くらい・雨 70〜90' } }, { end:12,
+        steps:[{ t:0, moisture:5 }, { t:3, moisture:75 }, { t:6.5, moisture:10 }, { t:9, moisture:90 }],
+        checks:[C(2.5, { buzzer:false }), C(5.5, { buzzer:true }), C(8.5, { buzzer:false }), C(11.5, { buzzer:true })] }),
+      solution:prog(FOREVER(IF(GE('moisture', 50), [BUZ(true)], [BUZ(false)]))) },
+
+    { id:'9-2', ch:9, stars:3, title:'駐車のおしらせ',
+      mission:'車が 50cmより近づいたら ランプ（LED）、20cmより近づいたら ブザーも鳴らそう',
+      talk:['車を バックで 止めるのって むずかしいよね。かべの センサーで 手つだって あげよう！',
+            '50cmより 近づいたら ランプで「もうすぐ」。20cmより 近づいたら ブザーで「ストップ！」',
+            '車が はなれたら、どちらも 止めてね。'],
+      hint:'きょりの さかいめが 2つ あるね。ランプの「もし」と ブザーの「もし」を べつべつに 作ろう。',
+      build:life('parking', { env:['distance'], marks:{ distance:'かべから 車までの きょり' } }, { end:12.5,
+        steps:[{ t:0, distance:100 }, { t:2.5, distance:40 }, { t:5, distance:12 }, { t:7.5, distance:35 }, { t:10, distance:90 }],
+        checks:[C(2, { led:false, buzzer:false }), C(4.5, { led:true, buzzer:false }), C(7, { led:true, buzzer:true }), C(9.5, { led:true, buzzer:false }), C(12, { led:false, buzzer:false })] }),
+      solution:prog(FOREVER(IF(LT('distance', 50), [LED(true)], [LED(false)]), IF(LT('distance', 20), [BUZ(true)], [BUZ(false)]))) },
+
+    { id:'9-3', ch:9, stars:3, title:'かしこい街灯',
+      mission:'暗くて、人が 50cmより近いときだけ 街灯（LED）をつけよう',
+      talk:['夜の 道は 街灯が あると 安心だね。でも、だれも いないのに つけておくのは もったいない。',
+            '街灯の「きょり」センサーで、人が 近くに 来たか わかるよ。',
+            '「暗い」と「近い」が そろったときだけ つけよう。昼間は、近くても つけなくて いいよ。'],
+      hint:'「明るさ ＜ 30」と「きょり ＜ 50」を「かつ」で つなごう。',
+      build:life('street', { env:['light', 'distance'], names:{ led:'街灯' }, marks:{ light:'昼 80くらい・夜 10くらい', distance:'街灯から 人までの きょり' } }, { end:14.5,
+        steps:[{ t:0, light:80, distance:100 }, { t:2.5, distance:30 }, { t:5, light:10, distance:100 }, { t:8, distance:25 }, { t:11.5, distance:90 }],
+        checks:[C(2, { led:false }), C(4.5, { led:false }), C(7.5, { led:false }), C(11, { led:true }), C(14, { led:false })] }),
+      solution:prog(FOREVER(IF(AND(LT('light', 30), LT('distance', 50)), [LED(true)], [LED(false)]))) },
+
+    { id:'9-4', ch:9, stars:3, title:'スーパーの冷とう庫',
+      mission:'-15℃以上になったら 冷やし（ファン）、下がったら止めて、アイスを守ろう',
+      talk:['スーパーの 冷とう庫だよ。アイスが いっぱい！ ほうっておくと、だんだん 温度が 上がって しまうんだ。',
+            '温度が -10℃に なると アイスが とけちゃう。でも、冷やしすぎて -25℃より 下がると 電気の むだづかい。',
+            '冷やす風は「ファン」の ブロックで 出るよ。-15℃ 以上に なったら 冷やそう。ドアが 開くと 早く 上がるから 気をつけて！'],
+      hint:'「もし 温度 ≧ -15 なら ファンをつける、そうでなければ 消す」。数字の ブロックには -15 のように マイナスも 入れられるよ。',
+      build:life('freezer', { env:['temp'], names:{ fan:'冷やすファン' }, tempRange:[-30, 10], marks:{ temp:'-10℃になると とける・-25℃より下は 冷やしすぎ' } }, { end:16,
+        cooler:{ start:-19, cool:5, max:-10.5, min:-25 }, steps:[{ t:0, warm:1.6 }, { t:6, warm:3 }, { t:9, warm:1.6 }], checks:[] }),
+      solution:prog(FOREVER(IF(GE('temp', -15), [FAN(true)], [FAN(false)]))) },
+
+    { id:'9-5', ch:9, stars:4, title:'お店の自動ドア',
+      mission:'人が来たらドアを開け、いなくなってから 2秒待って閉めよう。人がいるときに 閉めないでね',
+      talk:['いらっしゃいませ！ ここは ぼくの お店だよ。自動ドアを 作ろう。',
+            '人が いなくなって すぐ 閉めると、通っている とちゅうの 人が はさまれちゃう！ 2秒 待ってから 閉めてね。',
+            'お客さんは つづけて 来ることも あるよ。人が いるときに 閉まらないように しよう。'],
+      hint:'「もし 人がいる なら」の中に、開ける →「人がいる ではない」に なるまで くりかえす → 2秒待つ。「そうでなければ」に 閉める、だよ。',
+      build:life('shop', { env:['pir'], outs:['door'], names:{ door:'自動ドア' } }, { end:18,
+        steps:[{ t:0 }, { t:2, pir:true }, { t:5, pir:false }, { t:10, pir:true }, { t:11.5, pir:false }, { t:12.5, pir:true }, { t:14, pir:false }],
+        checks:[C(1.5, { door:false }), C(4, { door:true }), C(6, { door:true }), C(8.5, { door:false }), C(11, { door:true }), C(12.2, { door:true }), C(13.7, { door:true }), C(15, { door:true }), C(17.5, { door:false })] }),
+      solution:prog(FOREVER(IF(S('pir'), [DOOR(true), UNTIL(NOT(S('pir'))), WAIT(2)], [DOOR(false)]))) },
+
+    { id:'9-6', ch:9, stars:4, title:'押しボタン信号',
+      mission:'いつもは赤。赤ボタンが おされたら 青を3秒 → 点めつ（0.5秒消す・0.5秒青）を3回 → 赤 にしよう',
+      talk:['横断歩道の おしボタン信号を 作ろう。いつもは「赤」だよ。',
+            'ボタンが おされたら、まず「青」を 3秒。そのあと「点めつ」で もうすぐ 赤だよと 知らせて、さいごに「赤」。',
+            '点めつは「0.5秒 消す → 0.5秒 青」を 3回。同じ動きが 出てきたら… あの ブロックの 出番だね！'],
+      hint:'さいしょに 信号を 赤に しておこう。点めつは「くりかえし 3回」の中に、消す → 0.5秒待つ → 青 → 0.5秒待つ。',
+      build:life('crossing', { env:['button_red'], outs:['sig'], names:{ sig:'歩行者の信号' } }, { end:17.5,
+        steps:[{ t:0 }, { t:2, button_red:true }, { t:2.8, button_red:false }, { t:10, button_red:true }, { t:10.8, button_red:false }],
+        checks:[C(1.5, { sig:'red' }), C(3.5, { sig:'green' }), C(4.7, { sig:'green' }), C(5.25, { sig:'off' }), C(5.75, { sig:'green' }), C(6.3, { sig:'off' }), C(8.7, { sig:'red' }),
+                C(12, { sig:'green' }), C(13.25, { sig:'off' }), C(17, { sig:'red' })] }),
+      solution:prog(SIG('red'), FOREVER(IF(S('button_red'), [SIG('green'), WAIT(3), REPEAT(3, SIG('off'), WAIT(0.5), SIG('green'), WAIT(0.5)), SIG('red')]))) },
+
+    { id:'9-7', ch:9, stars:5, title:'ふみきり',
+      mission:'電車が 60cmより近づいたら ランプとブザー → 2秒後に しゃ断機を閉める。通りすぎたら 全部もとにもどそう',
+      talk:['カンカンカン…！ ふみきりを 作ろう。「きょり」センサーが、電車までの きょりを 測っているよ。',
+            '電車が 60cmより 近づいたら、まず ランプ（LED）と ブザーで 知らせてね。',
+            'すぐに しゃ断機を 閉めると、わたっている 人が 出られなくなっちゃう。2秒 待ってから 閉めよう。通りすぎたら、ブザーと ランプを 止めて、しゃ断機を 開けてね。'],
+      hint:'「もし きょり ＜ 60 なら」の中に、ランプ・ブザー → 2秒待つ → 閉める →「きょり ≧ 60 に なるまで くりかえす」。「そうでなければ」で ぜんぶ もとに もどそう。',
+      build:life('railway', { env:['distance'], outs:['door'], init:{ door:true }, names:{ led:'警報ランプ', door:'しゃ断機' }, marks:{ distance:'センサーから 電車までの きょり。電車がいないと 100' } }, { end:20,
+        steps:[{ t:0, distance:100 }, { t:2, distance:80 }, { t:3, distance:55 }, { t:4.2, distance:30 }, { t:5.4, distance:10 }, { t:8, distance:100 },
+               { t:12, distance:80 }, { t:13, distance:50 }, { t:14.2, distance:25 }, { t:15.4, distance:8 }, { t:17.5, distance:100 }],
+        checks:[C(2.7, { led:false, buzzer:false, door:true }), C(4, { led:true, buzzer:true, door:true }), C(6, { led:true, buzzer:true, door:false }), C(7.7, { door:false }),
+                C(10, { led:false, buzzer:false, door:true }), C(14, { led:true, buzzer:true, door:true }), C(16.5, { led:true, buzzer:true, door:false }), C(19.5, { led:false, buzzer:false, door:true })] }),
+      solution:prog(FOREVER(IF(LT('distance', 60),
+        [LED(true), BUZ(true), WAIT(2), DOOR(false), UNTIL(GE('distance', 60))],
+        [LED(false), BUZ(false), DOOR(true)]))) },
+
+    { id:'9-8', ch:9, stars:5, title:'駐車場の空き表示',
+      mission:'車を数えて、3台になったら信号を赤（満車）、3台より少なければ青（空き）にしよう',
+      talk:['3台まで 止められる 駐車場だよ。いま 何台 いるか、「カウント」の ブロックで 数えよう。',
+            '車が 入ると 入口の「赤ボタン」が、出ると 出口の「青ボタン」が おされるよ。入ったら 1 ふやす、出たら 1 へらす。',
+            '気をつけて！ ボタンは しばらく おされたままに なるから、1台を 何回も 数えないように、はなれるまで 待とう。3台に なったら 信号を 赤に してね。'],
+      hint:'「もし 赤ボタン なら」の中に、「1 ふやす」と「赤ボタン ではない に なるまで くりかえす」を 入れよう。青ボタンも 同じだよ。さいごに カウントで 信号の 色を 決めよう。',
+      build:life('carpark', { env:['button_red', 'button_blue'], outs:['count', 'sig'], names:{ sig:'満車・空きの信号' } }, { end:18,
+        steps:[{ t:0 }, { t:1.5, button_red:true }, { t:2.3, button_red:false }, { t:4, button_red:true }, { t:4.8, button_red:false }, { t:6.5, button_red:true }, { t:7.3, button_red:false },
+               { t:9.5, button_blue:true }, { t:10.3, button_blue:false }, { t:12, button_red:true }, { t:12.8, button_red:false }, { t:14.5, button_blue:true }, { t:15.3, button_blue:false }],
+        checks:[C(1, { count:0, sig:'green' }), C(3, { count:1, sig:'green' }), C(5.5, { count:2, sig:'green' }), C(8.5, { count:3, sig:'red' }), C(11.3, { count:2, sig:'green' }), C(13.8, { count:3, sig:'red' }), C(17.5, { count:2, sig:'green' })] }),
+      solution:prog(FOREVER(
+        IF(S('button_red'), [COUNT('up'), UNTIL(NOT(S('button_red')))]),
+        IF(S('button_blue'), [COUNT('down'), UNTIL(NOT(S('button_blue')))]),
+        IF(GE('count', 3), [SIG('red')], [SIG('green')]))) },
+
+    { id:'9-9', ch:9, stars:5, title:'ひみつの番号の金庫',
+      mission:'赤ボタンを ちょうど3回 おしてから 青ボタンを おすと、金庫が 3秒 開いて 閉まるようにしよう。回数が ちがったら 開けずに ブザーを 1秒 鳴らそう',
+      talk:['銀行の 金庫に、ひみつの番号を つけよう！ あけ方は「赤ボタンを 3回、そのあと 青ボタン」だよ。',
+            '赤ボタンが おされた 回数を「カウント」で 数えよう。青ボタンが おされたら、答えあわせ！',
+            '2回でも 4回でも ハズレ。ハズレなら ブザーを 1秒 鳴らしてね。',
+            '答えあわせが おわったら、カウントを 0 に もどすのを わすれずに。つぎの 人が こまっちゃうよ！'],
+      hint:'「もし 赤ボタン なら」→ 1 ふやす → 赤ボタンが はなれるまで 待つ。「もし 青ボタン なら」→ カウント ＝ 3 なら 開ける・3秒待つ・閉める、そうでなければ 鳴らす・1秒待つ・止める → さいごに カウントを 0 にする。',
+      build:life('safe', { env:['button_red', 'button_blue'], outs:['door', 'count'], names:{ door:'金庫のドア' } }, { end:29,
+        steps:[{ t:0 }, ...[[1, 'r'], [2.2, 'r'], [3.4, 'r'], [4.6, 'b'], [9, 'r'], [10.2, 'r'], [11.4, 'b'], [14, 'r'], [15.2, 'r'], [16.4, 'r'], [17.6, 'r'], [18.8, 'b'], [21.4, 'r'], [22.6, 'r'], [23.8, 'r'], [25, 'b']]
+          .flatMap(([t, b]) => { const k = b === 'r' ? 'button_red' : 'button_blue'; return [{ t, [k]:true }, { t:t + 0.6, [k]:false }]; })],
+        checks:[C(4.3, { door:false, buzzer:false }), C(6, { door:true, buzzer:false }), C(8.5, { door:false }), C(11.9, { door:false, buzzer:true }), C(13.3, { door:false, buzzer:false }),
+                C(19.3, { door:false, buzzer:true }), C(20.9, { door:false, buzzer:false }), C(26.5, { door:true, buzzer:false }), C(28.7, { door:false, buzzer:false })] }),
+      solution:prog(FOREVER(
+        IF(S('button_red'), [COUNT('up'), UNTIL(NOT(S('button_red')))]),
+        IF(S('button_blue'), [IF(EQ('count', 3), [DOOR(true), WAIT(3), DOOR(false)], [BUZ(true), WAIT(1), BUZ(false)]), COUNT('reset')]))) },
+
+    // ===== 10章 はたらくロボット =====
+    { id:'10-1', ch:10, stars:4, title:'おそうじロボット',
+      mission:'家具やかべの前で曲がりながら、90秒以内に 床の60%を きれいにしよう',
+      talk:['ぼく、おそうじロボットに へんしん！ 通った ところの 床が きれいに なるよ。',
+            'かべや 家具が 近づいたら、向きを かえて 進もう。「きょり」センサーの 出番だね。',
+            'いつも 90° 曲がると、同じ道ばかり 通っちゃうかも。曲がる 角度を くふうして、90秒で 床の 60%を きれいに してね！'],
+      hint:'「もし きょり ＜ 15 なら 曲がる、そうでなければ 進む」が きほん。90°を 45°に かえたり、90°と 45°を 組み合わせたりして、いろいろな 向きに 進ませよう。はやさは 100まで 出せるよ。',
+      build:() => ({ floor:homeFloor, start:{ x:70, y:350, a:0 }, clean:{ r:42, need:60, limit:90 },
+        walls:[{ kind:'rsofa', x:180, y:0, w:180, h:62 }, { kind:'rshelf', x:0, y:120, w:36, h:120 },
+               { kind:'rbed', x:470, y:0, w:130, h:150 }, { kind:'rplant', x:560, y:380, w:40, h:40 }] }),
+      solution:prog(FOREVER(IF(LT('distance', 15), [TURN('right', 90), TURN('right', 45)], [FWD(100)]))) },
+
+    { id:'10-2', ch:10, stars:5, title:'レストランの配ぜん',
+      mission:'黒い線にそって料理を運ぼう。お客さんがいたら待って、線の先のテーブルの前で止まろう',
+      talk:['ここは レストラン。ロボットに なった ぼくが、料理を テーブルまで 運ぶよ！',
+            '黒い線に そって 走れば、テーブルに つくんだ。でも、お客さんの チャッピーが とちゅうで 横切るよ。',
+            'ぶつかったら 料理が ひっくりかえっちゃう！ 前が 近いときは 止まってね。線の さいごの テーブルの 前でも 止まろう。'],
+      hint:'まず きょりを 調べて、20cmより 近ければ 止まる。そうでなければ、ライントレース（黒なら 右へ・白なら 左へ）を しよう。',
+      build:() => ({ floor:restaurantFloor, start:{ x:62, y:352, a:0 }, noBump:true, carry:true, goal:{ x:478, y:104, w:84, h:84, park:true },
+        walls:[{ kind:'counter', x:0, y:230, w:80, h:60 }, { kind:'dining', x:484, y:14, w:72, h:56 }, { kind:'dining', x:210, y:210, w:72, h:56 },
+               { kind:'dining', x:70, y:60, w:72, h:56 }, { kind:'dining', x:270, y:40, w:72, h:56 }, { kind:'rplant', x:556, y:376, w:36, h:36 }],
+        movers:[{ a:[240, 408], b:[240, 292], speed:28, pause:3, meet:{ x:240, y:352, gap:80, stay:1.5 }, yieldDist:120 },
+                { a:[588, 232], b:[448, 232], speed:28, pause:3, meet:{ x:520, y:232, gap:80, stay:1.5 }, yieldDist:120 }] }),
+      solution:prog(FOREVER(IF(LT('distance', 20), [STOP], [IF(LT('light', 50), [M(70, 20)], [M(20, 70)])]))) },
   ];
 
   // ===== 目安（きじゅんの値） =====
   // 「暗い」「近い」「かわいた」「あつい」を、どの数で 分けるかを はっきり 見せる（ミッション・センサー欄に出す）
+  // up:true は、画面の上に「○以上＝…」のほうを出す
   // { s:センサー, v:さかいめの値, lo:v より小さいとき, hi:v 以上のとき }、または { text:そのまま出す文 }
   const DARK = { s:'light', v:30, lo:'暗い', hi:'明るい' };
   const BLACK = { s:'light', v:50, lo:'黒い線', hi:'白い床' };
   const NEAR = v => ({ s:'distance', v, lo:'近い', hi:'遠い' });
+  const HOT = (v, lo = 'すずしい', hi = 'あつい') => ({ s:'temp', v, lo, hi });
   // limit:true は失敗のさかいめ（画面上のミッション欄には出さない）
   const DRY = [{ s:'moisture', v:15, lo:'しおれる（失敗）', hi:'かわいた', limit:true }, { s:'moisture', v:30, lo:'かわいた', hi:'ちょうどよい' },
                { s:'moisture', v:96, lo:'ちょうどよい', hi:'多すぎ（失敗）', limit:true }];
@@ -479,6 +867,18 @@
     '4-1':[NEAR(10)], '4-2':[NEAR(15)], '4-3':[NEAR(20)], '4-4':[NEAR(20)],
     '5-1':[BLACK], '5-2':[BLACK], '5-3':[BLACK], '5-4':[NEAR(20), BLACK],
     '6-1':[DARK], '6-2':DRY, '6-3':[{ text:'🕐 水やりの時間 ＝ 時刻が 7（朝7時台）または 17（夕方5時台）', short:'🕐 水やり＝7時台と17時台' }],
+    '7-2':[NEAR(10)], '7-4':[HOT(28)], '7-5':[{ text:'🕐 起きる時間 ＝ 時刻が 7', short:'🕐 起きる時間＝7時' }], '7-8':[{ s:'light', v:30, lo:'閉まっている', hi:'開いている', up:true }],
+    '7-9':[{ s:'light', v:30, lo:'暗い', hi:'明るい', up:true }, { text:'🕐 開けてよい時間 ＝ 時刻が 7以上', short:'🕐 開けてよい＝7時から' }],
+    '7-11':[DARK, HOT(28), { text:'🕐 起きる時間 ＝ 時刻が 7（7時台だけ）', short:'🕐 起きる時間＝7時台' }],
+    '8-6':[{ text:'🔢 カウント 0 ＝ 見はりは 切れている　／　1 ＝ 見はり中', short:'🔢 カウント 1＝見はり中' }],
+    '9-9':[{ text:'🔢 正しい番号 ＝ カウントが ちょうど 3', short:'🔢 正しい番号＝3回' }],
+    '7-10':[{ s:'distance', v:20, lo:'たまった', hi:'まだ' }, HOT(45, 'ちょうどよい', 'あつすぎ')],
+    '8-1':[{ s:'temp', v:60, lo:'火事ではない', hi:'火事！' }], '8-2':[HOT(28, 'だいじょうぶ', '注意'), HOT(31, '注意', 'きけん')],
+    '8-3':[{ s:'distance', v:20, lo:'きけん', hi:'注意' }, { s:'distance', v:50, lo:'注意', hi:'だいじょうぶ' }], '8-4':[HOT(28)],
+    '8-5':[{ text:'🕐 夜 ＝ 時刻が 22以上 または 5より小さい（22・23・0・1・2・3・4時台）', short:'🕐 夜＝22〜4時台' }],
+    '9-1':[{ s:'moisture', v:50, lo:'かわいている', hi:'雨', up:true }], '9-2':[{ s:'distance', v:20, lo:'ストップ', hi:'もうすぐ' }, { s:'distance', v:50, lo:'もうすぐ', hi:'遠い' }],
+    '9-3':[DARK, NEAR(50)], '9-4':[HOT(-15, '冷えている', '冷やす')], '9-7':[{ s:'distance', v:60, lo:'電車が近い', hi:'電車がいない' }],
+    '9-8':[{ text:'🔢 満車 ＝ カウントが 3以上', short:'🔢 満車＝3台' }], '10-1':[NEAR(15)], '10-2':[NEAR(20), BLACK],
     '6-4':[DARK, DAY], '6-5':[...DRY, DARK, DAY, { s:'temp', v:30, lo:'すずしい', hi:'あつい' }],
   };
   STAGES.forEach(st => { st.rule = RULES[st.id] || []; });
