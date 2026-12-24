@@ -22,10 +22,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
 <script src="lib/three/three.min.js" defer></script>
-<script src="js/sim.js" defer></script>
-<script src="js/stages.js" defer></script>
-<script src="js/view3d.js" defer></script>
-<script src="js/scenes.js" defer></script>
+<script src="js/sim.js?v=20261224c" defer></script>
+<script src="js/stages.js?v=20261224c" defer></script>
+<script src="js/view3d.js?v=20261224c" defer></script>
+<script src="js/scenes.js?v=20261224c" defer></script>
 <style>
   :root{
     --night:#0F1B33; --navy:#17305A; --blue:#2F6FB0; --sky:#7CC4F5; --teal:#0FB5AA; --cp:#3AB7C2;
@@ -137,6 +137,8 @@
   .chap::before{ content:""; position:absolute; inset:0 0 auto; height:5px; background:var(--c); }
   .chap b{ font-family:var(--round); font-size:13px; color:var(--c); }
   .chap h4{ font-family:var(--round); margin:2px 0 6px; font-size:17px; }
+  .chap img{ display:block; width:calc(100% + 36px); max-width:none; height:auto; aspect-ratio:16/9; object-fit:cover; margin:-18px -18px 14px; }
+  .chap::before{ z-index:1; }
   .chap ul{ margin:0; padding-left:1.1em; color:var(--sub); font-size:13px; line-height:1.7; }
   .chap .stars{ color:var(--amber); font-size:13px; }
 
@@ -265,16 +267,16 @@
     <h2 class="reveal">10の章で、少しずつ むずかしく</h2>
     <p class="desc reveal">順次 → 反復 → 分岐 → 計測と制御 へ。後半は、植物・家の中・防災・まちなど、くらしの中の 計測・制御に チャレンジ。中学校 技術の流れに そって 進めます。</p>
     <div class="chapters">
-      <div class="chap reveal" style="--c:#2F6FB0"><b>1章 順次</b><h4>じゅんばんに動かそう</h4><span class="stars">★〜★★</span><ul><li>まっすぐ進もう</li><li>曲がってみよう</li><li>ちゅう車場に止めよう</li><li>くねくね道</li></ul></div>
-      <div class="chap reveal" style="--c:#0FB5AA"><b>2章 反復</b><h4>くりかえしで動かそう</h4><span class="stars">★★〜★★★</span><ul><li>池のまわりを1周</li><li>階段をのぼろう</li></ul></div>
-      <div class="chap reveal" style="--c:#F5A300"><b>3章 分岐</b><h4>へやをかしこくしよう</h4><span class="stars">★★〜★★★</span><ul><li>自動ライト</li><li>自動ファン</li><li>人がいるときだけ</li><li>スマートルーム</li></ul></div>
-      <div class="chap reveal" style="--c:#E8604C"><b>4章 計測と制御</b><h4>きょりセンサーで止まろう</h4><span class="stars">★★★〜★★★★</span><ul><li>かべの手前で止まろう</li><li>ブロックのめいろ</li><li>横断歩道のチャッピー</li><li>かべ？それともチャッピー？</li></ul></div>
-      <div class="chap reveal" style="--c:#7B5CC4"><b>5章 ライントレース</b><h4>明るさセンサーで走ろう</h4><span class="stars">★★★〜★★★★★</span><ul><li>黒い線で止まろう</li><li>ライントレース（だ円）</li><li>ライントレース（くねくね）</li><li>線の上のチャッピー</li></ul></div>
-      <div class="chap reveal" style="--c:#10A36B"><b>6章 生物育成</b><h4>植物をそだてよう</h4><span class="stars">★★〜★★★★★</span><ul><li>暗くなったら植物ライト</li><li>土がかわいたら水やり</li><li>朝と夕方に水やり</li><li>くもりの日はライトでおぎなう</li><li>全自動ビニールハウス</li></ul></div>
-      <div class="chap reveal" style="--c:#E0739A"><b>7章 くらし</b><h4>くらしを便利にしよう</h4><span class="stars">★〜★★★★★</span><ul><li>呼び出しチャイム</li><li>手をかざすと出る水道</li><li>カップめんタイマー</li><li>エアコンの消し忘れ防止</li><li>目覚まし時計</li><li>ろうかのライト</li><li>トイレの換気せん</li><li>冷蔵庫の閉め忘れ</li><li>自動カーテン</li><li>おふろのお湯はり</li><li>まるごとスマートホーム</li></ul></div>
-      <div class="chap reveal" style="--c:#D9442F"><b>8章 防災・安全</b><h4>安全を守ろう</h4><span class="stars">★★〜★★★★★</span><ul><li>火災報知器</li><li>熱中症アラート</li><li>川の増水アラート</li><li>ペットの見守り</li><li>夜の防犯ブザー</li><li>おるすばん警備システム</li></ul></div>
-      <div class="chap reveal" style="--c:#3E7CB1"><b>9章 まち・お店</b><h4>まち・お店ではたらくしくみ</h4><span class="stars">★★〜★★★★★</span><ul><li>洗たく物の雨センサー</li><li>駐車のおしらせ</li><li>かしこい街灯</li><li>スーパーの冷とう庫</li><li>お店の自動ドア</li><li>押しボタン信号</li><li>ふみきり</li><li>駐車場の空き表示</li><li>ひみつの番号の金庫</li></ul></div>
-      <div class="chap reveal" style="--c:#8A6BD1"><b>10章 ロボット</b><h4>はたらくロボット</h4><span class="stars">★★★★〜★★★★★</span><ul><li>おそうじロボット</li><li>レストランの配ぜん</li></ul></div>
+      <div class="chap reveal" style="--c:#2F6FB0"><img src="assets/stages/1-3.jpg" alt="" loading="lazy" width="560" height="350"><b>1章 順次</b><h4>じゅんばんに動かそう</h4><span class="stars">★〜★★</span><ul><li>まっすぐ進もう</li><li>曲がってみよう</li><li>ちゅう車場に止めよう</li><li>くねくね道</li></ul></div>
+      <div class="chap reveal" style="--c:#0FB5AA"><img src="assets/stages/2-2.jpg" alt="" loading="lazy" width="560" height="350"><b>2章 反復</b><h4>くりかえしで動かそう</h4><span class="stars">★★〜★★★</span><ul><li>池のまわりを1周</li><li>階段をのぼろう</li></ul></div>
+      <div class="chap reveal" style="--c:#F5A300"><img src="assets/stages/3-1.jpg" alt="" loading="lazy" width="560" height="350"><b>3章 分岐</b><h4>へやをかしこくしよう</h4><span class="stars">★★〜★★★</span><ul><li>自動ライト</li><li>自動ファン</li><li>人がいるときだけ</li><li>スマートルーム</li></ul></div>
+      <div class="chap reveal" style="--c:#E8604C"><img src="assets/stages/4-3.jpg" alt="" loading="lazy" width="560" height="350"><b>4章 計測と制御</b><h4>きょりセンサーで止まろう</h4><span class="stars">★★★〜★★★★</span><ul><li>かべの手前で止まろう</li><li>ブロックのめいろ</li><li>横断歩道のチャッピー</li><li>かべ？それともチャッピー？</li></ul></div>
+      <div class="chap reveal" style="--c:#7B5CC4"><img src="assets/stages/5-3.jpg" alt="" loading="lazy" width="560" height="350"><b>5章 ライントレース</b><h4>明るさセンサーで走ろう</h4><span class="stars">★★★〜★★★★★</span><ul><li>黒い線で止まろう</li><li>ライントレース（だ円）</li><li>ライントレース（くねくね）</li><li>線の上のチャッピー</li></ul></div>
+      <div class="chap reveal" style="--c:#10A36B"><img src="assets/stages/6-1.jpg" alt="" loading="lazy" width="560" height="350"><b>6章 生物育成</b><h4>植物をそだてよう</h4><span class="stars">★★〜★★★★★</span><ul><li>暗くなったら植物ライト</li><li>土がかわいたら水やり</li><li>朝と夕方に水やり</li><li>くもりの日はライトでおぎなう</li><li>全自動ビニールハウス</li></ul></div>
+      <div class="chap reveal" style="--c:#E0739A"><img src="assets/stages/7-3.jpg" alt="" loading="lazy" width="560" height="350"><b>7章 くらし</b><h4>くらしを便利にしよう</h4><span class="stars">★〜★★★★★</span><ul><li>呼び出しチャイム</li><li>手をかざすと出る水道</li><li>カップめんタイマー</li><li>エアコンの消し忘れ防止</li><li>目覚まし時計</li><li>ろうかのライト</li><li>トイレの換気せん</li><li>冷蔵庫の閉め忘れ</li><li>自動カーテン</li><li>おふろのお湯はり</li><li>まるごとスマートホーム</li></ul></div>
+      <div class="chap reveal" style="--c:#D9442F"><img src="assets/stages/8-1.jpg" alt="" loading="lazy" width="560" height="350"><b>8章 防災・安全</b><h4>安全を守ろう</h4><span class="stars">★★〜★★★★★</span><ul><li>火災報知器</li><li>熱中症アラート</li><li>川の増水アラート</li><li>ペットの見守り</li><li>夜の防犯ブザー</li><li>おるすばん警備システム</li></ul></div>
+      <div class="chap reveal" style="--c:#3E7CB1"><img src="assets/stages/9-4.jpg" alt="" loading="lazy" width="560" height="350"><b>9章 まち・お店</b><h4>まち・お店ではたらくしくみ</h4><span class="stars">★★〜★★★★★</span><ul><li>洗たく物の雨センサー</li><li>駐車のおしらせ</li><li>かしこい街灯</li><li>スーパーの冷とう庫</li><li>お店の自動ドア</li><li>押しボタン信号</li><li>ふみきり</li><li>駐車場の空き表示</li><li>ひみつの番号の金庫</li></ul></div>
+      <div class="chap reveal" style="--c:#8A6BD1"><img src="assets/stages/10-1.jpg" alt="" loading="lazy" width="560" height="350"><b>10章 ロボット</b><h4>はたらくロボット</h4><span class="stars">★★★★〜★★★★★</span><ul><li>おそうじロボット</li><li>レストランの配ぜん</li></ul></div>
     </div>
   </div>
 </section>
