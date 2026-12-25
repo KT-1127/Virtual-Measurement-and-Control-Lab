@@ -99,6 +99,7 @@
     lastReason = reason;
     status('😢 ' + reason, 'err');
     showResult(false, reason);
+    Voice.say('おしい！', VPFailVoice.text(reason));       // くわしい数字は 画面で見る。声は 大事なところだけ
   }
   function showResult(ok, text){
     const bar = $('resultBar'), time = world.isRoom() ? '' : `　⏱ ${world.simTime.toFixed(1)}秒`;
@@ -107,23 +108,52 @@
     $('resultMore').textContent = ok ? '🏆 結果を見る' : '💡 くわしく・ヒント';
     $('resultNext').hidden = !(ok && cur + 1 < STAGES.length);
   }
-  function hideResult(){ $('resultBar').className = 'result-bar'; }
+  function hideResult(){ $('resultBar').className = 'result-bar'; Voice.stop(); }
 
   // ---------- モーダルウィンドウ（説明・お手本・クリア・失敗・ステージ一覧・おしらせ） ----------
   let openModal = null;
-  function modal({ html, wide, buttons = [], onOpen }){
+  // ---------- チャッピーの声（VOICEVOX:ずんだもん） ----------
+  // 声は tools/make-voice.mjs で先に作った MP3。js/voices.js の表に ある せりふだけ しゃべる（無いときは だまったまま）
+  const Voice = (() => {
+    const table = window.VP_VOICES || {}, el = new Audio(); let on = LS.get('vp-voice', true) !== false, lines = [], at = 0, waiting = false;
+    const talking = v => document.body.classList.toggle('talking', v);
+    const play = () => {
+      waiting = false; while(at < lines.length && !table[lines[at]]) at++;      // 声が ない せりふは とばす
+      const key = table[lines[at]]; if(!on || !key) return;
+      const p = el.src = `assets/voice/${key}.mp3`, r = el.play();
+      // 開いてすぐは ブラウザが 音を 止めることがある → 画面を さわったときに 鳴らす
+      if(r) r.catch(e => { if(e.name === 'NotAllowedError' && el.src.endsWith(p)) waiting = true; });
+    };
+    const stop = () => { lines = []; at = 0; waiting = false; el.pause(); talking(false); };
+    const paint = () => document.querySelectorAll('.voice-sw button').forEach(b => { const me = (b.dataset.voice === 'on') === on; b.classList.toggle('on', me); b.setAttribute('aria-pressed', me); });
+    el.onplaying = () => talking(true); el.onpause = () => talking(false); el.onended = () => { talking(false); if(at < lines.length - 1){ at++; play(); } };
+    document.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('.voice-sw button');
+      if(b){ on = b.dataset.voice === 'on'; LS.set('vp-voice', on); paint(); if(on){ if(at >= lines.length - 1 && el.ended) at = 0; play(); } else { waiting = false; el.pause(); } }
+      else if(waiting) play();
+    });
+    document.addEventListener('visibilitychange', () => { if(document.hidden) el.pause(); });
+    return { stop, paint, say(...text){ stop(); lines = text.map(t => t.replace(/<[^>]*>/g, '').replace(/[\s　]+/g, '')); play(); },   // いくつか わたすと、じゅんばんに 話す
+      html:'<div class="voice-sw" role="group" aria-label="チャッピーの声"><button data-voice="on">🔊 音声ON</button><button data-voice="off">🔇 音声OFF</button></div>' };
+  })();
+  $('voiceSlot').innerHTML = Voice.html; Voice.paint();
+
+  // voice：開いたときに チャッピーが しゃべる せりふ（音声ON／OFF の ボタンも つく）
+  function modal({ html, wide, buttons = [], onOpen, voice }){
     if(openModal) openModal(undefined);
     return new Promise(resolve => {
       const back = document.createElement('div'); back.className = 'modal-back';
       back.innerHTML = `<div class="modal ${wide ? 'wide' : ''}">${html}<div class="actions"></div></div>`;
       const box = back.querySelector('.modal'), acts = back.querySelector('.actions');
-      const close = v => { if(!back.isConnected) return; back.remove(); document.removeEventListener('keydown', onKey); openModal = null; resolve(v); };
+      const close = v => { if(!back.isConnected) return; back.remove(); Voice.stop(); document.removeEventListener('keydown', onKey); openModal = null; resolve(v); };
       const onKey = e => { if(e.key === 'Escape' && buttons.some(b => b.value === 'cancel')) close('cancel'); };
       buttons.forEach(b => { const e = document.createElement('button'); e.className = 'btn ' + (b.cls || ''); e.textContent = b.label; e.onclick = () => close(b.value); acts.appendChild(e); });
       document.addEventListener('keydown', onKey);
       document.body.appendChild(back);
       openModal = close;
+      if(voice != null && !box.querySelector('.voice-sw')) box.insertAdjacentHTML('afterbegin', Voice.html);
       if(onOpen) onOpen(box, close, acts);
+      Voice.paint(); if(voice) Voice.say(...[].concat(voice));
     });
   }
   const say = (text, mood = 'normal', cls = '') =>
@@ -195,18 +225,19 @@
       + `<div class="mission-box"><small>ミッション</small>${st.mission}</div>`
       + (st.rule.length ? `<div class="rule-box"><small>📐 このステージの目安（どの数で 分けるか）</small>${st.rule.map(ruleText).join('<br>')}</div>` : '')
       + `<div class="hint-box">💡 ${st.hint}</div>`;
-    return modal({ html, onOpen(box, close, acts){
+    return modal({ html, voice:'', onOpen(box, close, acts){
       const bubble = box.querySelector('.say'); let i = 0;
       const btn = (label, cls, fn) => addButton(acts, label, cls, fn);
       const render = () => {
         bubble.innerHTML = st.talk[i] + `<span class="pager">${i + 1} / ${st.talk.length}</span>`;
         bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop');
+        Voice.say(st.talk[i]);
         acts.innerHTML = '';
         if(i > 0) btn('◀ もどる', '', () => { i--; render(); });
         if(i < st.talk.length - 1) btn('つぎへ ▶', 'primary', () => { i++; render(); });
         else {
           if(teacher) btn('📖 答え', '', () => close('answer'));
-          btn('💡 ヒント', '', () => box.querySelector('.hint-box').classList.toggle('on'));
+          btn('💡 ヒント', '', () => { if(box.querySelector('.hint-box').classList.toggle('on')) Voice.say(st.hint); else Voice.stop(); });
           btn('🎬 お手本を見る', 'warm', () => close('demo'));
           btn('✏️ プログラムを作る', 'primary', () => close('build'));
         }
@@ -239,10 +270,10 @@
         + `<span class="count${all ? ' all' : ''}">${all ? '🎉 ' : ''}${n} / ${ss.length}</span></h4><div class="stage-grid">${ss.map(card).join('')}</div></div>`;
     }).join('');
     const html = `<div class="list-hero"><div class="avatar">${Chappy2D.svg('happy', 'wave')}</div><div class="hero-t"><h3>ステージを えらぼう</h3><p>${hello}</p>`
-      + `<div class="bar" role="img" aria-label="クリア ${total} / ${STAGES.length}"><i style="width:${total / STAGES.length * 100}%"></i></div></div>`
-      + (first && played ? `<button class="btn warm" data-go="${cur}">▶ つづきから<small>${STAGES[cur].id} ${STAGES[cur].title}</small></button>` : '') + '</div>'
-      + `<div class="list-head"><div class="jump"></div><div class="seg"><button data-m="ch">📚 章ごと</button><button data-m="star">⭐ 難しさごと</button></div>${first ? '' : '<button class="x" aria-label="とじる" title="とじる">✕</button>'}</div><div class="chapters"></div>`;
-    return modal({ html, wide:true, buttons:[{ label:'とじる', value:'cancel' }], onOpen(box, close){
+      + `<div class="bar" role="img" aria-label="クリア ${total} / ${STAGES.length}"><i style="width:${total / STAGES.length * 100}%"></i></div></div><div class="hero-b">${Voice.html}`
+      + (first && played ? `<button class="btn warm" data-go="${cur}">▶ つづきから<small>${STAGES[cur].id} ${STAGES[cur].title}</small></button>` : '') + '</div></div>'
+      + `<div class="list-head"><div class="jump"></div><div class="seg"><button data-m="ch">📚 章ごと</button><button data-m="star">⭐ 難しさごと</button></div>${first ? '' : '<button class="x" aria-label="とじる" title="とじる">✕</button>'}</div><div class="chapters"></div><p class="voice-credit">チャッピーの声　VOICEVOX:ずんだもん</p>`;
+    return modal({ html, wide:true, voice:hello.replace(/^\d+こ クリア！ /, ''), buttons:[{ label:'とじる', value:'cancel' }], onOpen(box, close){
       box.classList.add('stage-list');
       const show = (mode, jump) => {
         LS.set('vp-list', mode);
@@ -270,7 +301,7 @@
       + '<label class="memo">📝 くふうした こと・気づいた こと<small>書いておくと 学習レポートに のるよ（書かなくても OK）</small><textarea rows="2"></textarea></label>';
     const buttons = [{ label:'👀 ふりかえる', value:'look' }, { label:'もう一度', value:'retry' }, { label:'ステージ一覧', value:'list' }];
     if(hasNext) buttons.push({ label:'つぎのステージへ ▶', value:'next', cls:'primary' });
-    return modal({ html, buttons, onOpen(box){
+    return modal({ html, buttons, voice:hasNext ? 'クリア！ やったね！ つぎの ステージに ちょうせんしよう！' : 'クリア！ ぜんぶの ステージを クリアしたよ！ きみは 計測と制御の 名人だ！', onOpen(box){
       const memo = box.querySelector('.memo textarea');
       memo.value = VPLog.get(st.id).memo || '';
       memo.oninput = () => VPLog.memo(st.id, memo.value.trim());
@@ -286,7 +317,7 @@
       + `<p>プログラムを 見なおして、もう一度 ちょうせんしよう。</p><div class="hint-box on">💡 ${st.hint}</div></div>`;
     const buttons = [{ label:'👀 ふりかえる', value:'look' }, { label:'🎬 お手本を見る', value:'demo', cls:'warm' }, { label:'もう一度', value:'retry', cls:'primary' }];
     if(teacher) buttons.unshift({ label:'📖 答え', value:'answer' });
-    return modal({ html, buttons })
+    return modal({ html, buttons, voice:['ヒントだよ！', st.hint] })
       .then(r => { if(r === 'demo') playDemo(); else if(r === 'answer') showAnswer(st); else if(r === 'retry') restartStage(); });
   }
 
@@ -379,6 +410,7 @@
     setTimeout(() => modal({
       html:`<div class="result"><div class="avatar">${Chappy2D.svg('happy', 'wave')}</div><h3>こんなふうに 動けば クリア！</h3>`
         + `<p>こんどは きみが プログラムを 作ってみよう。<br>お手本の プログラムは ないしょだよ。</p></div>`,
+      voice:'こんなふうに 動けば クリア！ こんどは きみが プログラムを 作ってみよう。 お手本の プログラムは ないしょだよ。',
       buttons:[{ label:'🎬 もう一度見る', value:'demo' }, { label:'✏️ プログラムを作る', value:'build', cls:'primary' }],
     }).then(r => { if(r === 'demo') playDemo(); else restartStage(); }), skipped ? 0 : 1300);
   }

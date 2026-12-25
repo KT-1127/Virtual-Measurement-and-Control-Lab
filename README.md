@@ -25,7 +25,7 @@
 このフォルダをダウンロードして、`app.html` をブラウザ（Chrome / Edge 推奨）で開きます。
 
 ### 更新したとき
-`js` や `css` を直して公開するときは、`app.html` と `index.html` の `?v=20261224c` の文字を新しい日付などに変えてください（全部いっしょに置きかえます）。見る人のブラウザに古い画面が残るのを防ぎます。
+`js` や `css` を直して公開するときは、`app.html` と `index.html` の `?v=20261225c` の文字を新しい日付などに変えてください（全部いっしょに置きかえます）。見る人のブラウザに古い画面が残るのを防ぎます。
 
 ## ステージ
 
@@ -88,6 +88,17 @@
 作ったプログラム・クリアの記録・学習レポートの内容は、**使っているブラウザの中（localStorage）**に保存されます。
 別のパソコンやブラウザには引きつがれません（今後、Firebase と連携したログイン・保存を予定しています）。
 
+## チャッピーの声
+
+VOICEVOX の「ずんだもん」で先に作った音声（`assets/voice/`）を鳴らします。使う人のパソコンに VOICEVOX は要りません。画面の「🔊 音声ON」「🔇 音声OFF」で切りかえられ、はじめは ON です（えらんだほうをブラウザがおぼえます）。
+
+- 声があるのは、ステージ一覧のあいさつ・クリア・お手本のあとの せりふ、全51ステージの説明とヒント、失敗した理由です（文が合う声がないときは、文字だけ出ます）
+- 失敗した理由は、秒数やセンサーの値で文が何百通りにも変わるので、声では「明かりが消えていたよ」のように大事なところだけを話します（`js/failvoice.js`）
+- ヒントは、記号やブロック名が多いものを話しことばに直して読ませています（`tools/make-voice.mjs` の `HINT_SAY`）。ヒントの中身を変えたら、ここも直してください
+- せりふを直したとき：VOICEVOX を起動して `node tools/make-voice.mjs 1-3 7-2`（直したステージの番号）。ステージを足したときは `--new`（まだない声だけ作る）。番号なしなら全部作り直します
+- 先に `node tools/make-voice.mjs --check` で、読みまちがいと とぎれがないかを見られます。読みは同じファイルの `YOMI` の表で直します
+- 公開するときは「VOICEVOX:ずんだもん」の表記を消さないでください
+
 ## 先生用：答え（例）の表示
 
 ツールバー右はしの 🔑（または **Ctrl＋Shift＋K**）から**シークレットキー**を入れると「先生モード」になり、
@@ -115,9 +126,14 @@ js/view3d.js        3D 表示（Three.js）
 js/report.js        学びの記録と学習レポート（PDF）
 js/scenes.js        7〜9章のくらしの場面と 10章の家具の 3D
 js/chappy2d.js      説明画面の 2D チャッピー
+js/failvoice.js     失敗した理由を、声で話す文にする
+js/voices.js        せりふと音声ファイルの表（tools/make-voice.mjs が作る）
 js/config.js        先生用の設定（シークレットキーのハッシュ値）
 js/secret.js        シークレットキーの確認（SHA-256）
 tools/make-key.html シークレットキーを変えるときに使うページ
+tools/make-voice.mjs チャッピーの声を作る道具（tools/lame は MP3 にする部品）
+assets/voice/       チャッピーの声（MP3）
+assets/stages/      ステージ一覧の写真
 assets/chappy/      チャッピーのパーツ画像
 assets/shots/       トップページ・説明サイト用の画面写真
 assets/favicon.svg  アイコン
@@ -129,3 +145,5 @@ lib/three/          Three.js r158
 
 - [Blockly](https://github.com/google/blockly)（Apache License 2.0）
 - [three.js](https://github.com/mrdoob/three.js)（MIT License）
+- 音声：[VOICEVOX](https://voicevox.hiroshiba.jp/):ずんだもん
+- 音声を作る道具だけで使用：[lamejs](https://github.com/gideonstele/lamejs)（LGPL）

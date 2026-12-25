@@ -549,5 +549,5 @@
     return { start, stop, isRunning:() => running };
   }
 
-  global.VPSim = { createWorld, createRunner, paint, W, H, CAR_R };
+  global.VPSim = { names:NAMES, verbs:VERBS, signals:SIGNAL, createWorld, createRunner, paint, W, H, CAR_R };
 })(window);

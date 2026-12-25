@@ -75,6 +75,19 @@ header{
 /* ブロックの分類：指でも押しやすい高さにする */
 .blocklyToolboxCategory{ height:38px !important; line-height:38px !important; margin-bottom:2px !important; border-radius:0 10px 10px 0; }
 .blocklyToolboxCategoryLabel{ font-weight:800; font-size:14.5px !important; }
+/* チャッピーの声：音声ON／OFF */
+.voice-sw{ display:inline-flex; flex:none; background:rgba(12,40,80,.34); border-radius:999px; padding:3px; }
+.voice-sw button{ border:none; background:transparent; color:#fff; border-radius:999px; padding:6px 11px; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
+.voice-sw button.on{ background:#fff; color:var(--blue-deep); box-shadow:0 1px 4px rgba(20,40,70,.25); }
+.voice-sw button:focus-visible{ outline:3px solid #FFD23F; }
+.modal > .voice-sw{ float:right; background:#E3ECF5; } .modal > .voice-sw button{ color:var(--sub); } .modal > .voice-sw button.on{ color:var(--blue-deep); }
+.modal > .voice-sw + .result{ clear:both; }
+.list-hero .hero-b{ flex:none; display:flex; flex-direction:column; align-items:stretch; gap:8px; } .list-hero .voice-sw button{ flex:1; }
+.voice-credit{ margin:12px 24px 0; font-size:11.5px; color:var(--sub); text-align:right; }
+/* しゃべっている あいだ、チャッピーが 小さく はずむ */
+.talking .modal .avatar{ animation:vtalk .42s ease-in-out infinite alternate; transform-origin:50% 100%; }
+@keyframes vtalk{ from{ transform:none; } to{ transform:translateY(-3px) scaleY(1.018); } }
+@media (prefers-reduced-motion: reduce){ .talking .modal .avatar{ animation:none; } }
 /* タブレット横：ツールバーを1行に。ミッションは 3D の上に重ねない（app.js の placeHud） */
 @media (min-width:901px){ .toolbar{ flex-wrap:nowrap; } .toolbar button{ flex:none; } .toolbar .btn-stage{ flex:0 1 auto; min-width:90px; } }
 .toolbar .btn-key{ margin-left:auto; }
@@ -404,3 +417,5 @@ input[type=range]{ width:100%; height:18px; accent-color:var(--teal); cursor:poi
 }
 
 .out[hidden], .sensor[hidden]{ display:none; }
+@media (max-width:560px){ .list-hero .hero-b{ width:100%; } header .voice-sw button{ padding:5px 8px; font-size:11.5px; } }
+@media (max-width:560px){ .talk{ gap:14px; min-height:150px; } .talk .avatar{ width:92px; } }
